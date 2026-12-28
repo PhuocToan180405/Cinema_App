@@ -1,0 +1,1764 @@
+{
+  "info": {
+    "name": "Cinema App API",
+    "description": "Bộ API của Cinema App (Express + Prisma + MySQL). Chạy Login ở thư mục 02 để tự lưu {{token}}. Mọi endpoint nằm dưới {{network}}/api/v1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "network",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "movieId",
+      "value": ""
+    },
+    {
+      "key": "cinemaId",
+      "value": ""
+    },
+    {
+      "key": "auditoriumId",
+      "value": ""
+    },
+    {
+      "key": "showtimeId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "ticketCode",
+      "value": "VE-EXAMPLE"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health Check",
+      "item": [
+        {
+          "name": "Live",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/health/live",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "health",
+                "live"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ready (kiểm tra database)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/health/ready",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "health",
+                "ready"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Auth & Account",
+      "item": [
+        {
+          "name": "Đăng ký",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/register",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@cinema.test\",\n  \"name\": \"Nguyen Van A\",\n  \"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đăng nhập (tự lưu token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/login",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@cinema.test\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.accessToken) {",
+                  "  pm.environment.set(\"token\", res.data.accessToken);",
+                  "  pm.collectionVariables.set(\"token\", res.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng xuất",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/logout",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thông tin tài khoản hiện tại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/me",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật tên hiển thị",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/me",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Minh Anh Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Trạng thái gửi email",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/email/status",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Gửi mã OTP xác minh email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/email/request",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@cinema.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xác minh email bằng OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/email/verify",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quên mật khẩu (gửi OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/password/forgot",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "forgot"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@cinema.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đặt lại mật khẩu bằng OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/password/reset",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "reset"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@cinema.test\",\n  \"code\": \"123456\",\n  \"password\": \"NewPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đổi mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/auth/password/change",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "change"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"123456\",\n  \"password\": \"NewPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Customer - Movies, Cinemas, Showtimes & Events",
+      "item": [
+        {
+          "name": "Danh sách phim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/movies",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "movies"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Tìm theo tên/thể loại",
+                  "disabled": true
+                },
+                {
+                  "key": "genre",
+                  "value": "",
+                  "description": "Lọc thể loại",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "SHOWING | UPCOMING",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết phim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/movies/{{movieId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "movies",
+                "{{movieId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách rạp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/cinemas",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cinemas"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách suất chiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/showtimes",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "showtimes"
+              ],
+              "query": [
+                {
+                  "key": "movieId",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cinemaId",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "showtimeId",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sơ đồ ghế của suất chiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/showtimes/{{showtimeId}}/seats",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "showtimes",
+                "{{showtimeId}}",
+                "seats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Banner sự kiện & ưu đãi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/events",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Customer - Orders & Tickets",
+      "item": [
+        {
+          "name": "Giữ ghế (7 phút)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/orders/holds",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "holds"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seatIds\": [\n    \"00000000-0000-0000-0000-000000000000\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách đơn của tôi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/orders",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "all",
+                  "description": "all | upcoming | history",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết đơn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hủy đơn giữ ghế",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/orders/{{orderId}}/cancel",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vé điện tử kèm mã QR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/orders/{{orderId}}/tickets",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "tickets"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Customer - Payments (VNPAY Sandbox)",
+      "item": [
+        {
+          "name": "Trạng thái cổng thanh toán",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/payments/availability",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "availability"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tạo link thanh toán VNPAY",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/orders/{{orderId}}/payment",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "payment"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "VNPAY Return URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/payments/vnpay/return",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "vnpay",
+                "return"
+              ]
+            },
+            "description": "VNPAY chuyển hướng người dùng về đây kèm các tham số vnp_* đã ký.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "VNPAY IPN URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/payments/vnpay/ipn",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "vnpay",
+                "ipn"
+              ]
+            },
+            "description": "VNPAY gọi server-to-server tới đây kèm các tham số vnp_* đã ký.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Customer - AI Assistant",
+      "item": [
+        {
+          "name": "Trạng thái trợ lý AI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/ai/status",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chat với trợ lý AI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/ai/chat",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Gợi ý 2 phim đang chiếu phù hợp cuối tuần\",\n  \"history\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07. Staff - Ticket Check-in",
+      "description": "Yêu cầu tài khoản STAFF hoặc ADMIN (ví dụ staff@cinema.test).",
+      "item": [
+        {
+          "name": "Kiểm tra vé",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/staff/tickets/inspect",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "tickets",
+                "inspect"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{ticketCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xác nhận vào rạp (check-in)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/staff/tickets/check-in",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "tickets",
+                "check-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{ticketCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08. Admin Panel",
+      "description": "Yêu cầu tài khoản ADMIN (ví dụ admin@cinema.test).",
+      "item": [
+        {
+          "name": "Thống kê đơn & doanh thu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/order-stats",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "order-stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload poster/banner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/posters",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "posters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base64\": \"data:image/jpeg;base64,...\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách phim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/movies",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "movies"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết phim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/movies/{{movieId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "movies",
+                "{{movieId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm phim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/movies",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "movies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Phim mới\",\n  \"description\": \"Mô tả ngắn về bộ phim mới.\",\n  \"genre\": \"Phiêu lưu\",\n  \"durationMinutes\": 120,\n  \"ageRating\": \"T13\",\n  \"posterPath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"trailerUrl\": \"https://www.youtube.com/watch?v=eRsGyueVLvQ\",\n  \"status\": \"SHOWING\",\n  \"tagline\": \"TAGLINE\",\n  \"displayOrder\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa/ẩn phim",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/movies/{{movieId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "movies",
+                "{{movieId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"HIDDEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách rạp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết rạp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas/{{cinemaId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas",
+                "{{cinemaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm rạp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cinema Mới\",\n  \"address\": \"123 Đường ABC, Hải Châu\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa rạp",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas/{{cinemaId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas",
+                "{{cinemaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cinema Mới\",\n  \"address\": \"123 Đường ABC, Hải Châu\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách phòng của rạp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas/{{cinemaId}}/auditoriums",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas",
+                "{{cinemaId}}",
+                "auditoriums"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết phòng chiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/auditoriums/{{auditoriumId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auditoriums",
+                "{{auditoriumId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm phòng chiếu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/cinemas/{{cinemaId}}/auditoriums",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cinemas",
+                "{{cinemaId}}",
+                "auditoriums"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phòng 04\",\n  \"rowCount\": 8,\n  \"columnCount\": 8,\n  \"hasCoupleRow\": true,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa phòng chiếu",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/auditoriums/{{auditoriumId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auditoriums",
+                "{{auditoriumId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phòng 04\",\n  \"rowCount\": 8,\n  \"columnCount\": 8,\n  \"hasCoupleRow\": true,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách suất chiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/showtimes",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "showtimes"
+              ],
+              "query": [
+                {
+                  "key": "cinemaId",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": "YYYY-MM-DD",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết suất chiếu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/showtimes/{{showtimeId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "showtimes",
+                "{{showtimeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm suất chiếu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/showtimes",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "showtimes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movieId\": \"{{movieId}}\",\n  \"auditoriumId\": \"{{auditoriumId}}\",\n  \"startsAt\": \"2026-12-30T19:30:00+07:00\",\n  \"format\": \"2D · Phụ đề\",\n  \"price\": 95000,\n  \"couplePrice\": 200000,\n  \"status\": \"ON_SALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa suất chiếu",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/showtimes/{{showtimeId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "showtimes",
+                "{{showtimeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movieId\": \"{{movieId}}\",\n  \"auditoriumId\": \"{{auditoriumId}}\",\n  \"startsAt\": \"2026-12-30T19:30:00+07:00\",\n  \"format\": \"2D · Phụ đề\",\n  \"price\": 95000,\n  \"couplePrice\": 200000,\n  \"status\": \"ON_SALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách banner sự kiện",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/events",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm banner sự kiện",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/events",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ưu đãi mới\",\n  \"description\": \"Mô tả ưu đãi.\",\n  \"imagePath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa banner sự kiện",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/events/{{eventId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ưu đãi mới\",\n  \"description\": \"Mô tả ưu đãi.\",\n  \"imagePath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa banner sự kiện",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/events/{{eventId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách đơn vé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/orders",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "CONFIRMED | PENDING_PAYMENT | ...",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết đơn vé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/orders/{{orderId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách tài khoản",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/users",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Phân quyền / khóa tài khoản",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{network}}/api/v1/admin/users/{{userId}}",
+              "host": [
+                "{{network}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true,\n  \"roles\": [\n    \"CUSTOMER\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

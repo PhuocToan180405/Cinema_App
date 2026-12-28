@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Cinema",
+    "slug": "cinema-app",
+    "version": "0.1.0",
+    "scheme": "cinema",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.cinema.courseapp"
+    },
+    "android": {
+      "package": "com.cinema.courseapp",
+      "predictiveBackGestureEnabled": true,
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-splash-screen",
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Cinema dùng camera để quét mã QR vé tại rạp.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép Cinema chọn poster phim từ thư viện ảnh.",
+          "cameraPermission": "Cho phép Cinema dùng camera để quét mã QR vé tại rạp.",
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/withLanApi.cjs"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "366c45d7-6ccb-4ecd-9e3b-7dfe2260d7f9"
+      }
+    },
+    "owner": "phuoctoan1804"
+  }
+}

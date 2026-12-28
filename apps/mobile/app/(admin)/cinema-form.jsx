@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { cinemaSchema } from '@cinema/contracts/catalog';
+import { useFetch } from '../../src/hooks/useFetch';
+import { commonStyles } from '../../src/theme/colors';
+import { AppText } from '../../src/components/common/AppText';
+import { AppButton } from '../../src/components/common/AppButton';
+import { LoadingView, MessageBox } from '../../src/components/common/ScreenLayout';
+import { MenuItem } from '../../src/components/common/MenuItem';
+import {
+  AdminFormScreen,
+  FormInput,
+  SwitchField,
+  useFormSubmit,
+} from '../../src/components/admin/AdminFormScreen';
+
+function CinemaEditor({ existingCinema }) {
+  const router = useRouter();
+  const formSubmit = useFormSubmit();
+
+  const [name, setName] = useState(existingCinema?.name || '');
+  const [address, setAddress] = useState(existingCinema?.address || '');
+  const [city, setCity] = useState(existingCinema?.city || '');
+  const [isActive, setIsActive] = useState(existingCinema ? existingCinema.isActive : true);
+
+  function handleSave() {
+    formSubmit.submit({
+      path: existingCinema ? '/admin/cinemas/' + existingCinema.id : '/admin/cinemas',
+      method: existingCinema ? 'PATCH' : 'POST',
+      schema: cinemaSchema,
+      body: { name, address, city, isActive },
+      onSuccess: () => router.replace('/(admin)/cinemas'),
+    });
+  }
+
+  return (
+    <>
+      <FormInput label="Tên chi nhánh" value={name} onChangeText={setName} />
+      <FormInput label="Địa chỉ" value={address} onChangeText={setAddress} />
+      <FormInput label="Tỉnh / thành phố" value={city} onChangeText={setCity} />
+      <SwitchField label="Chi nhánh đang hoạt động" value={isActive} onChange={setIsActive} />
+
+      {Boolean(formSubmit.error) && <MessageBox error>{formSubmit.error}</MessageBox>}
+
+      <AppButton
+        title="Lưu chi nhánh"
+        icon="check"
+        loading={formSubmit.submitting}
+        style={{ marginTop: 12 }}
+        onPress={handleSave}
+      />
+    </>
+  );
+}
+
+export default function CinemaFormScreen() {
+  const { id } = useLocalSearchParams();
+  const router = useRouter();
+  const cinemaQuery = useFetch(id ? '/admin/cinemas/' + id : null);
+  const roomsQuery = useFetch(id ? '/admin/cinemas/' + id + '/auditoriums' : null, []);
+  const rooms = roomsQuery.data || [];
+
+  return (
+    <AdminFormScreen
+      backHref="/(admin)/cinemas"
+      title={id ? 'Quản lý chi nhánh' : 'Thêm chi nhánh'}
+      subtitle={cinemaQuery.data?.name}
+    >
+      {cinemaQuery.loading ? (
+        <LoadingView />
+      ) : cinemaQuery.error ? (
+        <MessageBox error>{cinemaQuery.error}</MessageBox>
+      ) : (
+        (!id || cinemaQuery.data) && (
+          <CinemaEditor key={id || 'new'} existingCinema={cinemaQuery.data} />
+        )
+      )}
+
+      {Boolean(id) && (
+        <View style={{ gap: 13, marginTop: 22 }}>
+          <AppText style={commonStyles.heading}>Danh sách phòng chiếu</AppText>
+
+          {roomsQuery.loading ? (
+            <LoadingView />
+          ) : (
+            <View style={commonStyles.menuList}>
+              {rooms.map((room, index) => (
+                <MenuItem
+                  key={room.id}
+                  icon="building"
+                  title={room.name}
+                  subtitle={`${room.rowCount} hàng × ${room.columnCount} ghế${room.hasCoupleRow ? ' · Có ghế đôi' : ''} · ${room.isActive ? 'Hoạt động' : 'Tạm đóng'}`}
+                  last={index === rooms.length - 1}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(admin)/room-form',
+                      params: { id: room.id, cinemaId: id },
+                    })
+                  }
+                />
+              ))}
+              {rooms.length === 0 && <MessageBox>Rạp chưa có phòng chiếu nào.</MessageBox>}
+            </View>
+          )}
+
+          <AppButton
+            secondary
+            title="Thêm phòng chiếu"
+            icon="plus"
+            onPress={() =>
+              router.push({ pathname: '/(admin)/room-form', params: { cinemaId: id } })
+            }
+          />
+        </View>
+      )}
+    </AdminFormScreen>
+  );
+}

@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Người dùng (gồm vai trò, phiên đăng nhập và mã OTP)
+model User {
+  id                        String    @id @default(uuid()) @db.VarChar(36)
+  email                     String    @unique @db.VarChar(191)
+  name                      String    @db.VarChar(150)
+  passwordHash              String    @map("password_hash") @db.VarChar(255)
+  roles                     String    @default("CUSTOMER") @db.VarChar(60)
+  isActive                  Boolean   @default(true) @map("is_active")
+  emailVerifiedAt           DateTime? @map("email_verified_at")
+  emailVerificationRequired Boolean   @default(false) @map("email_verification_required")
+  accessTokenHash           String?   @unique @map("access_token_hash") @db.VarChar(128)
+  tokenExpiresAt            DateTime? @map("token_expires_at")
+  otpCode                   String?   @map("otp_code") @db.VarChar(10)
+  otpPurpose                String?   @map("otp_purpose") @db.VarChar(30)
+  otpExpiresAt              DateTime? @map("otp_expires_at")
+  otpAttempts               Int       @default(0) @map("otp_attempts")
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @default(now()) @map("updated_at")
+  orders                    Order[]
+  checkedTickets            Ticket[]  @relation("TicketCheckedBy")
+
+  @@map("users")
+}
+
+// 2. Rạp chiếu phim
+model Cinema {
+  id          String       @id @default(uuid()) @db.VarChar(36)
+  slug        String       @unique @db.VarChar(120)
+  name        String       @db.VarChar(150)
+  address     String       @db.VarChar(255)
+  city        String       @db.VarChar(100)
+  isActive    Boolean      @default(true) @map("is_active")
+  auditoriums Auditorium[]
+  orders      Order[]
+
+  @@map("cinemas")
+}
+
+// 3. Phòng chiếu trong mỗi rạp
+model Auditorium {
+  id        String     @id @default(uuid()) @db.VarChar(36)
+  cinemaId  String     @map("cinema_id") @db.VarChar(36)
+  name      String     @db.VarChar(100)
+  isActive  Boolean    @default(true) @map("is_active")
+  cinema    Cinema     @relation(fields: [cinemaId], references: [id])
+  seats     Seat[]
+  showtimes Showtime[]
+
+  @@unique([cinemaId, name])
+  @@map("auditoriums")
+}
+
+// 4. Sơ đồ ghế của từng phòng (ghế thường & ghế đôi hàng cuối)
+model Seat {
+  id            String         @id @default(uuid()) @db.VarChar(36)
+  auditoriumId  String         @map("auditorium_id") @db.VarChar(36)
+  rowLabel      String         @map("row_label") @db.VarChar(10)
+  seatNumber    Int            @map("seat_number")
+  type          String         @db.VarChar(20)
+  auditorium    Auditorium     @relation(fields: [auditoriumId], references: [id], onDelete: Cascade)
+  showtimeSeats ShowtimeSeat[]
+  tickets       Ticket[]
+
+  @@unique([auditoriumId, rowLabel, seatNumber])
+  @@map("seats")
+}
+
+// 5. Danh sách phim
+model Movie {
+  id              String     @id @default(uuid()) @db.VarChar(36)
+  slug            String     @unique @db.VarChar(120)
+  title           String     @db.VarChar(200)
+  description     String     @db.Text
+  genre           String     @db.VarChar(100)
+  durationMinutes Int        @map("duration_minutes")
+  ageRating       String     @map("age_rating") @db.VarChar(10)
+  posterPath      String     @map("poster_path") @db.VarChar(500)
+  trailerUrl      String?    @map("trailer_url") @db.VarChar(500)
+  status          String     @default("SHOWING") @db.VarChar(20)
+  displayOrder    Int        @default(1000) @map("display_order")
+  tagline         String     @default("") @db.VarChar(200)
+  createdAt       DateTime   @default(now()) @map("created_at")
+  showtimes       Showtime[]
+
+  @@map("movies")
+}
+
+// 6. Suất chiếu phim
+model Showtime {
+  id            String         @id @default(uuid()) @db.VarChar(36)
+  movieId       String         @map("movie_id") @db.VarChar(36)
+  auditoriumId  String         @map("auditorium_id") @db.VarChar(36)
+  startsAt      DateTime       @map("starts_at")
+  endsAt        DateTime       @map("ends_at")
+  cleaningUntil DateTime       @map("cleaning_until")
+  format        String         @default("2D · Phụ đề") @db.VarChar(60)
+  status        String         @default("ON_SALE") @db.VarChar(20)
+  standardPrice Int            @map("standard_price")
+  vipPrice      Int            @map("vip_price")
+  movie         Movie          @relation(fields: [movieId], references: [id])
+  auditorium    Auditorium     @relation(fields: [auditoriumId], references: [id])
+  showtimeSeats ShowtimeSeat[]
+  orders        Order[]
+  tickets       Ticket[]
+
+  @@index([movieId, startsAt], map: "showtimes_movie_date")
+  @@index([auditoriumId, startsAt], map: "showtimes_room_date")
+  @@map("showtimes")
+}
+
+// 7. Trạng thái ghế (trống / đang giữ / đã bán) theo từng suất chiếu
+model ShowtimeSeat {
+  showtimeId String   @map("showtime_id") @db.VarChar(36)
+  seatId     String   @map("seat_id") @db.VarChar(36)
+  price      Int
+  status     String   @default("AVAILABLE") @db.VarChar(20)
+  orderId    String?  @map("order_id") @db.VarChar(36)
+  showtime   Showtime @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  seat       Seat     @relation(fields: [seatId], references: [id])
+  order      Order?   @relation(fields: [orderId], references: [id])
+
+  @@id([showtimeId, seatId])
+  @@map("showtime_seats")
+}
+
+// 8. Đơn đặt vé (gồm luôn thông tin thanh toán VNPAY Sandbox)
+model Order {
+  id              String         @id @default(uuid()) @db.VarChar(36)
+  code            String         @unique @db.VarChar(40)
+  userId          String         @map("user_id") @db.VarChar(36)
+  showtimeId      String         @map("showtime_id") @db.VarChar(36)
+  cinemaId        String         @map("cinema_id") @db.VarChar(36)
+  status          String         @default("PENDING_PAYMENT") @db.VarChar(30)
+  expiresAt       DateTime       @map("expires_at")
+  total           Int
+  currency        String         @default("VND") @db.VarChar(10)
+  snapshot        Json
+  paymentProvider String?        @map("payment_provider") @db.VarChar(30)
+  paymentCode     BigInt?        @unique @map("payment_code")
+  paymentStatus   String?        @map("payment_status") @db.VarChar(20)
+  checkoutUrl     String?        @map("checkout_url") @db.Text
+  amountReceived  Int            @default(0) @map("amount_received")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @default(now()) @map("updated_at")
+  user            User           @relation(fields: [userId], references: [id])
+  showtime        Showtime       @relation(fields: [showtimeId], references: [id])
+  cinema          Cinema         @relation(fields: [cinemaId], references: [id])
+  tickets         Ticket[]
+  showtimeSeats   ShowtimeSeat[]
+
+  @@index([userId, createdAt], map: "orders_user_created")
+  @@index([cinemaId, createdAt], map: "orders_cinema")
+  @@map("orders")
+}
+
+// 9. Vé điện tử QR theo từng ghế (gồm luôn trạng thái nhân viên soát vé)
+model Ticket {
+  id          String    @id @default(uuid()) @db.VarChar(36)
+  orderId     String    @map("order_id") @db.VarChar(36)
+  showtimeId  String    @map("showtime_id") @db.VarChar(36)
+  seatId      String    @map("seat_id") @db.VarChar(36)
+  label       String    @db.VarChar(20)
+  seatType    String    @map("seat_type") @db.VarChar(20)
+  price       Int
+  code        String    @unique @db.VarChar(40)
+  status      String    @default("PENDING") @db.VarChar(20)
+  checkedInBy String?   @map("checked_in_by") @db.VarChar(36)
+  checkedInAt DateTime? @map("checked_in_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  showtime    Showtime  @relation(fields: [showtimeId], references: [id])
+  seat        Seat      @relation(fields: [seatId], references: [id])
+  staff       User?     @relation("TicketCheckedBy", fields: [checkedInBy], references: [id])
+
+  @@unique([orderId, seatId])
+  @@map("tickets")
+}
+
+// 10. Banner sự kiện & ưu đãi trên Trang chủ
+model CinemaEvent {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  imagePath   String   @map("image_path") @db.VarChar(500)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("cinema_events")
+}
