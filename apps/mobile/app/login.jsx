@@ -20,7 +20,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [activeSheet, setActiveSheet] = useState('');
+  const [showForgot, setShowForgot] = useState(false);
 
   async function handleSubmit() {
     setSubmitting(true);
@@ -155,66 +155,24 @@ export default function LoginScreen() {
               </AppText>
             </Pressable>
 
-            <Pressable style={{ paddingVertical: 5 }} onPress={() => setActiveSheet('forgot')}>
+            <Pressable style={{ paddingVertical: 5 }} onPress={() => setShowForgot(true)}>
               <AppText style={{ fontSize: 12, color: colors.amber }}>Quên mật khẩu?</AppText>
             </Pressable>
           </View>
-
-          <View style={[commonStyles.divider, { marginVertical: 6 }]} />
-
-          <AppButton
-            secondary
-            title="Điền nhanh tài khoản mẫu"
-            onPress={() => {
-              setMode('login');
-              setEmail('customer@cinema.test');
-              setActiveSheet('sample');
-            }}
-          />
         </Content>
       </KeyboardAvoidingView>
 
-      <BottomSheet
-        title={activeSheet === 'forgot' ? 'Quên mật khẩu' : 'Tài khoản mẫu để demo'}
-        visible={Boolean(activeSheet)}
-        onClose={() => setActiveSheet('')}
-      >
-        {activeSheet === 'forgot' ? (
-          <ForgotPasswordForm
-            initialEmail={email}
-            onDone={(resetEmail) => {
-              setEmail(resetEmail);
-              setMode('login');
-              setPassword('');
-              setActiveSheet('');
-              setError('');
-            }}
-          />
-        ) : (
-          <View style={{ gap: 10 }}>
-            <MessageBox>
-              Khách hàng: customer@cinema.test{'\n'}
-              Nhân viên kiểm vé: staff@cinema.test{'\n'}
-              Quản trị viên: admin@cinema.test
-            </MessageBox>
-            <AppButton
-              secondary
-              title="Dùng tài khoản Nhân viên"
-              onPress={() => {
-                setEmail('staff@cinema.test');
-                setActiveSheet('');
-              }}
-            />
-            <AppButton
-              secondary
-              title="Dùng tài khoản Admin"
-              onPress={() => {
-                setEmail('admin@cinema.test');
-                setActiveSheet('');
-              }}
-            />
-          </View>
-        )}
+      <BottomSheet title="Quên mật khẩu" visible={showForgot} onClose={() => setShowForgot(false)}>
+        <ForgotPasswordForm
+          initialEmail={email}
+          onDone={(resetEmail) => {
+            setEmail(resetEmail);
+            setMode('login');
+            setPassword('');
+            setShowForgot(false);
+            setError('');
+          }}
+        />
       </BottomSheet>
     </Screen>
   );

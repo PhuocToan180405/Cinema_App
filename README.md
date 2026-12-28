@@ -58,7 +58,7 @@
 
 - Tải ứng dụng **Expo Go** trên điện thoại Android.
 - Quét mã QR bên dưới bằng **Expo Go** (hoặc chạy `npm run dev:mobile` và quét mã QR trong terminal khi dùng cùng Wi-Fi).
-- Nếu dùng **Android Emulator**, đặt `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000`. Nếu build bản native bằng Android Studio, xem [docs/ANDROID-STUDIO.md](docs/ANDROID-STUDIO.md).
+- Nếu dùng **Android Emulator**, đặt `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000`.
 
 ### 2. Dành cho người dùng iOS (For iOS Users)
 
@@ -175,10 +175,9 @@ Mật khẩu mặc định là `123456` (có thể đổi bằng biến `SEED_PA
 | `staff@cinema.test`    | `123456` | Nhân viên kiểm vé (`STAFF`) |
 | `admin@cinema.test`    | `123456` | Quản trị viên (`ADMIN`)     |
 
-#### Thẻ test VNPAY Sandbox & Tài liệu cấu hình thêm
+#### Thẻ test VNPAY Sandbox
 
 - **Thẻ test VNPAY Sandbox:** Ngân hàng `NCB` · Số thẻ `9704198526191432198` · Chủ thẻ `NGUYEN VAN A` · Ngày phát hành `07/15` · OTP `123456`.
-- Cấu hình chi tiết dịch vụ bổ sung: [Android Studio](docs/ANDROID-STUDIO.md) · [Email Gmail & AI Groq](docs/EMAIL-AI-SETUP.md) · [VNPAY Sandbox](docs/VNPAY-SANDBOX.md).
 
 ### 2. Frontend
 
