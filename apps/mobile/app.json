@@ -14,6 +14,7 @@
       "package": "com.cinema.courseapp",
       "predictiveBackGestureEnabled": true,
       "permissions": [
+        "android.permission.CAMERA",
         "android.permission.CAMERA"
       ]
     },
@@ -57,6 +58,12 @@
         "projectId": "366c45d7-6ccb-4ecd-9e3b-7dfe2260d7f9"
       }
     },
-    "owner": "phuoctoan1804"
+    "owner": "phuoctoan1804",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/366c45d7-6ccb-4ecd-9e3b-7dfe2260d7f9"
+    }
   }
 }
