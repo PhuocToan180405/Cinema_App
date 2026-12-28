@@ -125,7 +125,7 @@ Sao chép file `.env.example` thành `.env` tại thư mục gốc dự án và 
 
 Khám phá toàn bộ tài liệu API backend qua liên kết dưới đây:
 
-**[Postman API Documentation](https://phuoctoan180405.github.io/Cinema_App/)**
+**[Postman API Documentation](https://www.postman.com/toantp-23it-131152/cinema/collection/6gkd8q9/cinema-app-api)**
 
 Hoặc import trực tiếp bộ file Postman trong thư mục `docs/`:
 
