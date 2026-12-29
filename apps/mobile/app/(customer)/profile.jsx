@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, commonStyles } from '../../src/theme/colors';
 import { AppText } from '../../src/components/common/AppText';
@@ -80,25 +79,6 @@ export default function ProfileScreen() {
             />
           ))}
         </View>
-
-        {hasRole(user, 'ADMIN') && (
-          <AppButton
-            title="Vào khu quản trị (Admin)"
-            icon="shield"
-            onPress={() => router.push('/(admin)/(tabs)/dashboard')}
-            style={{ marginTop: 18 }}
-          />
-        )}
-
-        {hasRole(user, 'STAFF', 'ADMIN') && (
-          <AppButton
-            secondary
-            title="Vào khu kiểm vé QR (Nhân viên)"
-            icon="qr"
-            onPress={() => router.push('/(staff)/check-in')}
-            style={{ marginTop: 12 }}
-          />
-        )}
 
         {Boolean(user) && (
           <AppButton

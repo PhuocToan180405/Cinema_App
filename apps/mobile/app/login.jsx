@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../src/context/AuthContext';
 import { colors, commonStyles } from '../src/theme/colors';
 import { AppText } from '../src/components/common/AppText';
@@ -37,6 +38,10 @@ export default function LoginScreen() {
 
       if (result.user.requiresEmailVerification) {
         router.replace('/verify-email');
+      } else if (hasRole(result.user, 'ADMIN')) {
+        router.replace('/(admin)/(tabs)/dashboard');
+      } else if (hasRole(result.user, 'STAFF')) {
+        router.replace('/(staff)/check-in');
       } else if (typeof returnTo === 'string' && returnTo.startsWith('/')) {
         router.replace(returnTo);
       } else {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, commonStyles } from '../../src/theme/colors';
 import { AppText } from '../../src/components/common/AppText';
@@ -13,8 +14,9 @@ import { MovieSummaryCard, SummaryRow } from '../../src/components/booking/Booki
 
 export default function StaffCheckInScreen() {
   const router = useRouter();
-  const { api } = useAuth();
+  const { user, api, signOut } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
+  const isAdmin = hasRole(user, 'ADMIN');
 
   const [ticketCode, setTicketCode] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -87,12 +89,17 @@ export default function StaffCheckInScreen() {
     }
   }
 
+  async function handleLogout() {
+    await signOut();
+    router.replace('/');
+  }
+
   return (
     <Screen>
       <Header
         title="Kiểm vé QR"
-        subtitle="Khu vực nhân viên soát vé"
-        onBack={() => router.replace('/(customer)/profile')}
+        subtitle={user ? `${user.name} · Nhân viên soát vé` : 'Khu vực nhân viên soát vé'}
+        onBack={isAdmin ? () => router.replace('/(admin)/(tabs)/more') : undefined}
         right={
           <AppText
             style={{
@@ -104,7 +111,7 @@ export default function StaffCheckInScreen() {
               borderRadius: 5,
             }}
           >
-            NHÂN VIÊN
+            {isAdmin ? 'QUẢN TRỊ' : 'NHÂN VIÊN'}
           </AppText>
         }
       />
@@ -179,6 +186,16 @@ export default function StaffCheckInScreen() {
         />
 
         {Boolean(notice) && <MessageBox error={!isSuccess}>{notice}</MessageBox>}
+
+        {!isAdmin && (
+          <AppButton
+            secondary
+            icon="logout"
+            title="Đăng xuất"
+            onPress={handleLogout}
+            style={{ marginTop: 18 }}
+          />
+        )}
       </Content>
 
       <BottomSheet
@@ -194,11 +211,7 @@ export default function StaffCheckInScreen() {
             <MessageBox>
               Vé hợp lệ và chưa được sử dụng. Bấm xác nhận khi cho khách vào phòng chiếu.
             </MessageBox>
-            <AppButton
-              title="Xác nhận vào rạp"
-              loading={busy}
-              onPress={handleConfirmCheckIn}
-            />
+            <AppButton title="Xác nhận vào rạp" loading={busy} onPress={handleConfirmCheckIn} />
           </View>
         )}
       </BottomSheet>

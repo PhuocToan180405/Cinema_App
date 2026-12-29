@@ -70,16 +70,10 @@ export default function AdminMoreScreen() {
 
         <AppButton
           secondary
-          title="Về màn hình khách hàng"
-          onPress={() => router.replace('/profile')}
-          style={{ marginTop: 18 }}
-        />
-        <AppButton
-          secondary
           icon="logout"
           title="Đăng xuất"
           onPress={handleLogout}
-          style={{ marginTop: 10 }}
+          style={{ marginTop: 18 }}
         />
       </Content>
     </Screen>

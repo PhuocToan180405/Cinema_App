@@ -1,9 +1,21 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { hasRole } from '@cinema/contracts';
+import { useAuth } from '../../src/context/AuthContext';
 import { BottomTabs } from '../../src/components/common/BottomTabs';
 import { colors } from '../../src/theme/colors';
 
 export default function CustomerTabsLayout() {
+  const { user } = useAuth();
+
+  // Tài khoản quản trị và nhân viên chỉ vào thẳng khu làm việc riêng, không dùng giao diện khách hàng
+  if (hasRole(user, 'ADMIN')) {
+    return <Redirect href="/(admin)/(tabs)/dashboard" />;
+  }
+  if (hasRole(user, 'STAFF')) {
+    return <Redirect href="/(staff)/check-in" />;
+  }
+
   return (
     <Tabs
       tabBar={(props) => <BottomTabs {...props} />}
