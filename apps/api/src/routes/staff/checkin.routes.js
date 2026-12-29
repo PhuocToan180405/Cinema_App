@@ -3,12 +3,30 @@ import { scanTicketSchema } from '@cinema/contracts/booking.js';
 import { requireAuth, requireRoles } from '../../middleware/auth.js';
 import { ApiError, validate } from '../../middleware/errorHandler.js';
 
+const CHECKIN_OPEN_BEFORE_MINUTES = 30;
+
+function formatVnTime(dateValue) {
+  return new Date(dateValue).toLocaleTimeString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatVnDate(dateValue) {
+  return new Date(dateValue).toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+  });
+}
+
 // Chức năng nhân viên kiểm vé QR (STAFF và ADMIN đều dùng được)
 export function createCheckinRoutes(prisma) {
   const router = Router();
   router.use('/staff', requireAuth(prisma), requireRoles('STAFF', 'ADMIN'));
 
-  // Hàm tìm vé theo mã QR / mã vé và kiểm tra trạng thái
+  // Hàm tìm vé theo mã QR / mã vé và kiểm tra trạng thái + khung giờ mở cửa soát vé
   async function findValidTicket(rawCode) {
     const normalizedCode = rawCode.trim().toUpperCase();
 
@@ -34,6 +52,30 @@ export function createCheckinRoutes(prisma) {
 
     if (ticket.status !== 'VALID' || ticket.order.status !== 'CONFIRMED') {
       throw new ApiError(409, 'TICKET_INVALID', 'Vé không còn hiệu lực.');
+    }
+
+    const now = new Date();
+    const { startsAt, endsAt, status: showtimeStatus } = ticket.showtime;
+
+    if (showtimeStatus === 'CANCELLED') {
+      throw new ApiError(
+        409,
+        'SHOWTIME_CANCELLED',
+        'Suất chiếu này đã bị hủy, vé không còn hiệu lực.',
+      );
+    }
+
+    if (now >= endsAt) {
+      throw new ApiError(409, 'SHOWTIME_ENDED', 'Suất chiếu đã kết thúc, vé đã hết hạn sử dụng.');
+    }
+
+    const openAt = new Date(startsAt.getTime() - CHECKIN_OPEN_BEFORE_MINUTES * 60 * 1000);
+    if (now < openAt) {
+      throw new ApiError(
+        409,
+        'CHECKIN_TOO_EARLY',
+        `Chưa đến giờ mở cửa soát vé. Suất chiếu lúc ${formatVnTime(startsAt)} ngày ${formatVnDate(startsAt)} — chỉ mở cửa trước ${CHECKIN_OPEN_BEFORE_MINUTES} phút (từ ${formatVnTime(openAt)}).`,
+      );
     }
 
     return ticket;

@@ -136,22 +136,24 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
       where: { userId: req.auth.user.id },
       include: {
         tickets: { orderBy: { label: 'asc' } },
-        showtime: { select: { startsAt: true } },
+        showtime: { select: { startsAt: true, endsAt: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
 
+    // Không hiển thị các đơn giữ ghế hết hạn / tự hủy chưa thanh toán vào lịch sử vé của khách
     const filtered = orders.filter((order) => {
+      const isActiveHold = order.status === 'PENDING_PAYMENT' && order.expiresAt > now;
+      const isConfirmed = order.status === 'CONFIRMED';
+
       if (viewMode === 'upcoming') {
-        const isActiveStatus = order.status === 'CONFIRMED' || order.status === 'PENDING_PAYMENT';
-        return isActiveStatus && order.showtime.startsAt > now;
+        return isActiveHold || (isConfirmed && order.showtime.endsAt > now);
       }
       if (viewMode === 'history') {
-        const isFinished = order.status !== 'CONFIRMED' && order.status !== 'PENDING_PAYMENT';
-        return isFinished || order.showtime.startsAt <= now;
+        return isConfirmed && order.showtime.endsAt <= now;
       }
-      return true;
+      return isConfirmed || isActiveHold;
     });
 
     const formatted = filtered.map((order) => ({
@@ -228,7 +230,9 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
     const issuedTickets =
       order.status === 'CONFIRMED'
         ? order.tickets
-        : order.tickets.filter((ticket) => ticket.status === 'VALID' || ticket.status === 'CHECKED_IN');
+        : order.tickets.filter(
+            (ticket) => ticket.status === 'VALID' || ticket.status === 'CHECKED_IN',
+          );
 
     const ticketsWithQr = [];
     for (const ticket of issuedTickets) {
