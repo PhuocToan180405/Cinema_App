@@ -37,8 +37,9 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   const youtubeWatchUrl = videoId
     ? `https://www.youtube.com/watch?v=${videoId}`
     : movie?.trailerUrl;
+  const appOrigin = 'https://com.cinema.courseapp';
   const youtubeEmbedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?playsinline=1&controls=1&rel=0&modestbranding=1&origin=${encodeURIComponent(appOrigin)}`
     : null;
 
   function handleOpenYoutube() {
@@ -108,7 +109,7 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
               key={videoId}
               source={{
                 uri: youtubeEmbedUrl,
-                headers: { Referer: 'https://www.youtube.com/' },
+                headers: { Referer: appOrigin },
               }}
               style={{ width: nativeWidth, height: nativeHeight, backgroundColor: '#000000' }}
               allowsFullscreenVideo
