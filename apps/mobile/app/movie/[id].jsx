@@ -108,7 +108,14 @@ export default function MovieDetailScreen() {
           >
             <View style={{ height: 230, overflow: 'hidden' }}>
               <MoviePoster movie={movie} variant="detail" style={StyleSheet.absoluteFill} />
-              <AppText style={styles.heroTitle}>{movie.title.toLocaleUpperCase('vi')}</AppText>
+              <AppText
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={styles.heroTitle}
+              >
+                {movie.title.toLocaleUpperCase('vi')}
+              </AppText>
             </View>
 
             <View style={{ paddingHorizontal: 20 }}>
@@ -343,13 +350,13 @@ export default function MovieDetailScreen() {
 const styles = StyleSheet.create({
   heroTitle: {
     position: 'absolute',
-    left: 22,
-    bottom: 20,
-    right: 22,
-    fontFamily: 'BeVietnamHeavy',
-    fontSize: 34,
-    letterSpacing: 1.5,
-    lineHeight: 40,
+    left: 20,
+    bottom: 18,
+    right: 20,
+    fontFamily: 'BeVietnamBold',
+    fontSize: 23,
+    letterSpacing: 0.5,
+    lineHeight: 30,
   },
   ageTag: {
     borderWidth: 1,

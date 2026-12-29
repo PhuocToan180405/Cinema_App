@@ -41,7 +41,11 @@ export function EventBannerSlider({ events = [] }) {
   function handleScroll(event) {
     const offsetX = event.nativeEvent.contentOffset.x;
     const calculatedIndex = Math.round(offsetX / slideWidth);
-    if (calculatedIndex >= 0 && calculatedIndex < events.length && calculatedIndex !== activeIndex) {
+    if (
+      calculatedIndex >= 0 &&
+      calculatedIndex < events.length &&
+      calculatedIndex !== activeIndex
+    ) {
       setActiveIndex(calculatedIndex);
     }
   }
@@ -65,7 +69,7 @@ export function EventBannerSlider({ events = [] }) {
             >
               <MoviePoster
                 movie={{ posterPath: eventItem.imagePath }}
-                variant="poster"
+                variant="hero"
                 style={StyleSheet.absoluteFill}
               />
 
@@ -77,15 +81,20 @@ export function EventBannerSlider({ events = [] }) {
 
               <View style={styles.bannerTextBox}>
                 <AppText
-                  numberOfLines={1}
-                  style={{ fontFamily: 'BeVietnamBold', fontSize: 15, color: '#ffffff' }}
+                  numberOfLines={2}
+                  style={{
+                    fontFamily: 'BeVietnamBold',
+                    fontSize: 14,
+                    lineHeight: 20,
+                    color: '#ffffff',
+                  }}
                 >
                   {eventItem.title}
                 </AppText>
                 {Boolean(eventItem.description) && (
                   <AppText
                     numberOfLines={2}
-                    style={{ fontSize: 11, color: '#d8dde6', marginTop: 4, lineHeight: 16 }}
+                    style={{ fontSize: 11, color: '#d8dde6', marginTop: 4, lineHeight: 15 }}
                   >
                     {eventItem.description}
                   </AppText>
@@ -139,7 +148,7 @@ export function EventBannerSlider({ events = [] }) {
 
 const styles = StyleSheet.create({
   bannerFrame: {
-    height: 150,
+    height: 165,
     alignSelf: 'center',
     borderRadius: 14,
     overflow: 'hidden',
@@ -148,7 +157,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   bannerSlide: {
-    height: 150,
+    height: 165,
     position: 'relative',
   },
   badge: {

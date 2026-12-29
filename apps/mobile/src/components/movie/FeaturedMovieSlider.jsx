@@ -42,7 +42,11 @@ export function FeaturedMovieSlider({ movies = [], onOpenTrailer }) {
   function handleScroll(event) {
     const offsetX = event.nativeEvent.contentOffset.x;
     const calculatedIndex = Math.round(offsetX / slideWidth);
-    if (calculatedIndex >= 0 && calculatedIndex < movies.length && calculatedIndex !== activeIndex) {
+    if (
+      calculatedIndex >= 0 &&
+      calculatedIndex < movies.length &&
+      calculatedIndex !== activeIndex
+    ) {
       setActiveIndex(calculatedIndex);
     }
   }
@@ -85,11 +89,13 @@ export function FeaturedMovieSlider({ movies = [], onOpenTrailer }) {
 
                 <AppText
                   numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={{
-                    fontFamily: 'BeVietnamHeavy',
-                    fontSize: 32,
-                    letterSpacing: 2,
-                    lineHeight: 38,
+                    fontFamily: 'BeVietnamBold',
+                    fontSize: 22,
+                    letterSpacing: 0.5,
+                    lineHeight: 28,
                   }}
                 >
                   {movie.title.toLocaleUpperCase('vi')}
