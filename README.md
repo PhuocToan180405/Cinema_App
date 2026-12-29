@@ -6,22 +6,23 @@
 
 ### 1. Khách hàng (`CUSTOMER` — User Management & Booking)
 
-- Xem **Phim nổi bật**, **Banner sự kiện & ưu đãi**, danh sách phim đang chiếu, xem **Trailer YouTube** và tìm kiếm/lọc phim theo tên, thể loại.
-- Chọn rạp, ngày chiếu, suất chiếu và chọn ghế trực quan (gồm **ghế thường** và **ghế đôi hàng cuối**), đồng bộ trạng thái ghế real-time qua **Socket.IO**.
-- Giữ ghế trong **7 phút**, thanh toán qua cổng **VNPAY Sandbox** và nhận **vé điện tử kèm mã QR** (`VE-...`).
+- Xem **Phim nổi bật**, **Banner sự kiện & ưu đãi** (ảnh thiết kế sẵn 16:9), danh sách phim đang chiếu kèm thông tin **đạo diễn, diễn viên**, xem **Trailer YouTube ngay trong ứng dụng** và tìm kiếm/lọc phim theo tên, thể loại.
+- Lọc và chọn chi nhánh theo **Tỉnh / Thành phố & Phường / Xã**, chỉ hiển thị ngày có suất chiếu, chọn ghế trực quan (gồm **ghế thường** và **ghế đôi hàng cuối**), đồng bộ trạng thái ghế real-time qua **Socket.IO**.
+- Giữ ghế trong **7 phút**, thanh toán **VNPAY Sandbox ngay trong ứng dụng (`WebView`)** và nhận **vé điện tử kèm mã QR** (`VE-...`), quản lý tab **Sắp tới** & **Lịch sử** (chỉ lưu vé đã thanh toán).
 - **Trợ lý AI** (Groq/OpenAI) tư vấn chọn phim và suất chiếu từ dữ liệu thật trong cơ sở dữ liệu.
-- Đăng ký, đăng nhập, xác minh email bằng **OTP 6 chữ số** (hiệu lực 15 phút), cập nhật thông tin cá nhân, đổi/quên mật khẩu bằng OTP và xem lịch sử đơn vé.
+- Đăng ký, đăng nhập, xác minh email bằng **OTP 6 chữ số** (hiệu lực 15 phút), cập nhật thông tin cá nhân, đổi/quên mật khẩu bằng OTP.
 
 ### 2. Nhân viên kiểm vé (`STAFF` — Staff Check-in Panel)
 
-- Quét mã QR vé bằng camera (`expo-camera`) hoặc nhập mã vé (`VE-...`) để kiểm tra hợp lệ và xác nhận khách vào phòng chiếu.
+- Đăng nhập vào thẳng màn hình **Kiểm vé QR** chuyên biệt (không qua giao diện khách hàng).
+- Quét mã QR vé bằng camera (`expo-camera`) hoặc nhập mã vé (`VE-...`), kiểm tra khung giờ soát vé hợp lệ (từ trước giờ chiếu 30 phút đến khi kết thúc suất), chống quét trùng lặp và xác nhận khách vào phòng chiếu.
 
 ### 3. Quản trị viên (`ADMIN` — Admin Panel)
 
-- Xem thống kê đơn vé và doanh thu trên **Dashboard**.
-- Quản lý **Phim** (thêm, sửa, ẩn/hiện, upload poster lên Cloudinary hoặc cục bộ, gắn link YouTube trailer).
-- Quản lý **Rạp & Phòng chiếu** (tạo phòng theo mẫu chuẩn, bật/tắt hàng ghế đôi cuối phòng).
-- Quản lý **Lịch chiếu** (tạo/sửa suất, giá ghế thường & ghế đôi, ngừng bán/hủy suất), **Banner sự kiện**, **Đơn vé** và **Tài khoản / Phân quyền** (`CUSTOMER`, `STAFF`, `ADMIN`).
+- Đăng nhập vào thẳng khu quản trị với **5 tab chuyên biệt**: **Phim · Lịch chiếu · Doanh thu · Đơn vé · Thêm**.
+- **Doanh thu** & **Đơn vé** tách riêng, chỉ thống kê đơn đã thanh toán, hỗ trợ lọc đa chiều (**Tỉnh/Thành → Phường/Xã → Chi nhánh → Bộ phim → Kỳ thống kê**), KPI thực tế và biểu đồ tỷ trọng theo _Ngày / Tháng / Phim / Chi nhánh_.
+- **Lịch chiếu** hiển thị toàn bộ các ngày đang có lịch, lọc liên hoàn 6 chiều, tạo/sửa suất kèm kiểm tra trùng giờ & 15 phút dọn phòng.
+- Quản lý **Phim** (thêm/sửa với dropdown thể loại, đạo diễn, diễn viên, poster Cloudinary/cục bộ, YouTube trailer), **Chi nhánh & Phòng chiếu** (chọn địa chỉ Việt Nam theo dropdown Tỉnh/Phường, phòng chuẩn 8×8 có tùy chọn ghế đôi), **Banner sự kiện 16:9** và **Phân quyền tài khoản** (`CUSTOMER`, `STAFF`, `ADMIN`).
 
 ## Công nghệ sử dụng (Technology Stack)
 
@@ -32,7 +33,7 @@
 - Expo Camera (`expo-camera`)
 - Expo Image Picker (`expo-image-picker`)
 - Expo Secure Store (`expo-secure-store`)
-- Expo Web Browser (`expo-web-browser`) & Expo Linking (`expo-linking`)
+- React Native WebView (`react-native-webview`)
 - Socket.IO Client (`socket.io-client`)
 - React Native SVG (`react-native-svg`)
 - `@react-native-community/datetimepicker`
@@ -157,7 +158,7 @@ Tài liệu này cung cấp tổng quan về ứng dụng Cinema App, các tính
    ```dotenv
    DATABASE_URL=mysql://root:@127.0.0.1:3306/cinema_app
    ```
-3. Đồng bộ bảng và nạp dữ liệu mẫu (2 rạp, 6 phòng chiếu có hàng ghế đôi, 5 phim, 3 sự kiện, suất chiếu 4 ngày tới và 3 tài khoản mẫu):
+3. Đồng bộ bảng và nạp dữ liệu mẫu (7 chi nhánh tại 3 tỉnh/thành, 21 phòng chiếu có hàng ghế đôi, 10 phim, 3 banner sự kiện thiết kế sẵn, suất chiếu 4 ngày tới, 6 tài khoản và 14 đơn vé mẫu):
    ```powershell
    npm run prisma:generate
    npm run db:push

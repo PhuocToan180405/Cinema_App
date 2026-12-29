@@ -16,23 +16,28 @@ import {
   useFormSubmit,
 } from '../../src/components/admin/AdminFormScreen';
 import { SelectField } from '../../src/components/admin/SelectField';
-import { MovieSelectField } from '../../src/components/admin/MovieSelectField';
 import { DateTimeField } from '../../src/components/admin/DateTimeField';
+
+const MOVIE_STATUS_LABELS = {
+  SHOWING: 'Đang chiếu',
+  UPCOMING: 'Sắp chiếu',
+  HIDDEN: 'Đang ẩn',
+};
 
 function ScheduleEditor({ existingShowtime, params }) {
   const router = useRouter();
   const formSubmit = useFormSubmit();
   const cinemasQuery = useFetch('/admin/cinemas', []);
+  const moviesQuery = useFetch('/admin/movies', []);
 
   const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
+  const movies = useMemo(() => moviesQuery.data || [], [moviesQuery.data]);
   const initialCinemaId = existingShowtime?.cinemaId || params.cinemaId || '';
 
   const [selectedCity, setSelectedCity] = useState(null);
   const [selectedWard, setSelectedWard] = useState('ALL');
   const [cinemaId, setCinemaId] = useState(initialCinemaId);
-  const [selectedMovie, setSelectedMovie] = useState(
-    existingShowtime ? { id: existingShowtime.movieId, title: existingShowtime.title } : null,
-  );
+  const [movieId, setMovieId] = useState(existingShowtime?.movieId || '');
   const [roomId, setRoomId] = useState(existingShowtime?.auditoriumId || '');
   const [date, setDate] = useState(
     existingShowtime ? getDayKey(existingShowtime.startsAt) : params.date || getDayKey(new Date()),
@@ -116,7 +121,7 @@ function ScheduleEditor({ existingShowtime, params }) {
       method: existingShowtime ? 'PATCH' : 'POST',
       schema: showtimeSchema,
       body: {
-        movieId: selectedMovie?.id || '',
+        movieId,
         auditoriumId: roomId,
         startsAt: `${date}T${time}:00+07:00`,
         format,
@@ -140,7 +145,18 @@ function ScheduleEditor({ existingShowtime, params }) {
 
   return (
     <>
-      <MovieSelectField selectedMovie={selectedMovie} onSelectMovie={setSelectedMovie} />
+      <SelectField
+        label="Phim"
+        value={movieId}
+        placeholder="Chọn phim"
+        searchable
+        options={movies.map((m) => ({
+          value: m.id,
+          label: m.title,
+          subtitle: `${m.durationMinutes} phút · ${MOVIE_STATUS_LABELS[m.status] || m.status}`,
+        }))}
+        onChange={setMovieId}
+      />
 
       <FormRow>
         <SelectField

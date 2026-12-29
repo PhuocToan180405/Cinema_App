@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -18,6 +18,23 @@ import {
 } from '../../src/components/admin/AdminFormScreen';
 import { SelectField } from '../../src/components/admin/SelectField';
 
+const MOVIE_GENRES = [
+  'Hành động',
+  'Hành động · Phiêu lưu',
+  'Hành động · Hài',
+  'Khoa học viễn tưởng',
+  'Khoa học viễn tưởng · Phiêu lưu',
+  'Hoạt hình · Gia đình',
+  'Hoạt hình · Hành động',
+  'Kinh dị · Giật gân',
+  'Tâm lý · Bí ẩn',
+  'Chính kịch · Tiểu sử',
+  'Tình cảm · Lãng mạn',
+  'Hài hước',
+  'Phiêu lưu',
+  'Tài liệu',
+];
+
 function MovieEditor({ existingMovie }) {
   const { api } = useAuth();
   const router = useRouter();
@@ -28,7 +45,12 @@ function MovieEditor({ existingMovie }) {
     String(existingMovie?.durationMinutes || 120),
   );
   const [ageRating, setAgeRating] = useState(existingMovie?.ageRating || 'P');
-  const [genre, setGenre] = useState(existingMovie?.genre || 'Phiêu lưu');
+  const [genre, setGenre] = useState(existingMovie?.genre || 'Hành động');
+
+  const genreOptions = useMemo(() => {
+    const list = genre && !MOVIE_GENRES.includes(genre) ? [genre, ...MOVIE_GENRES] : MOVIE_GENRES;
+    return list.map((item) => ({ value: item, label: item }));
+  }, [genre]);
   const [director, setDirector] = useState(existingMovie?.director || '');
   const [cast, setCast] = useState(existingMovie?.cast || '');
   const [description, setDescription] = useState(existingMovie?.description || '');
@@ -112,7 +134,13 @@ function MovieEditor({ existingMovie }) {
         />
       </FormRow>
 
-      <FormInput label="Thể loại" value={genre} onChangeText={setGenre} />
+      <SelectField
+        label="Thể loại"
+        value={genre}
+        options={genreOptions}
+        searchable
+        onChange={setGenre}
+      />
       <FormInput
         label="Đạo diễn"
         value={director}

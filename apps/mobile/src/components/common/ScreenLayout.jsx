@@ -45,10 +45,6 @@ export function Content({ children, ...props }) {
   );
 }
 
-export function Card({ children, style }) {
-  return <View style={[commonStyles.card, style]}>{children}</View>;
-}
-
 export function MessageBox({ children, error = false }) {
   return (
     <View style={[commonStyles.messageBox, error && { borderColor: colors.error }]}>
