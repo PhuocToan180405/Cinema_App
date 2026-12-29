@@ -114,7 +114,9 @@ export default function ChatScreen() {
           <ChatMessageList messages={messages} />
 
           {sending && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}
+            >
               <ActivityIndicator color={colors.amber} />
               <AppText style={commonStyles.mutedText}>Trợ lý AI đang tìm phim phù hợp…</AppText>
             </View>
@@ -142,7 +144,7 @@ export default function ChatScreen() {
             backgroundColor: '#10141b',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 9 }}>
             <TextInput
               value={draftMessage}
               onChangeText={setDraftMessage}
@@ -154,10 +156,14 @@ export default function ChatScreen() {
                 commonStyles.input,
                 {
                   flex: 1,
-                  height: 48,
+                  minHeight: 46,
+                  maxHeight: 120,
+                  paddingVertical: 11,
+                  lineHeight: 20,
                   backgroundColor: '#1a202b',
                   borderColor: '#303848',
                   borderRadius: 11,
+                  textAlignVertical: 'center',
                 },
               ]}
             />
