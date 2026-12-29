@@ -60,11 +60,25 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
 
   router.get('/admin/showtimes', async (req, res) => {
     const cinemaId = req.query.cinemaId ? validate(uuidSchema, req.query.cinemaId) : undefined;
+    const movieId = req.query.movieId ? validate(uuidSchema, req.query.movieId) : undefined;
+    const city = String(req.query.city || '').trim();
+    const ward = String(req.query.ward || '').trim();
     const dateFilter = String(req.query.date || '').trim();
 
-    const whereCondition = {
-      ...(cinemaId ? { auditorium: { cinemaId } } : {}),
-    };
+    const whereCondition = {};
+    if (cinemaId) {
+      whereCondition.auditorium = { cinemaId };
+    } else if (city || ward) {
+      whereCondition.auditorium = {
+        cinema: {
+          ...(city ? { city } : {}),
+          ...(ward ? { ward } : {}),
+        },
+      };
+    }
+    if (movieId) {
+      whereCondition.movieId = movieId;
+    }
 
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
       const startOfDay = new Date(`${dateFilter}T00:00:00+07:00`);

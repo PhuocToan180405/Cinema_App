@@ -41,14 +41,18 @@ function formatDateHeading(dateKey, todayKey) {
 export default function AdminScheduleScreen() {
   const router = useRouter();
   const cinemasQuery = useFetch('/admin/cinemas', []);
-  const [selectedCity, setSelectedCity] = useState(null);
+  const moviesQuery = useFetch('/admin/movies', []);
+
+  const [selectedCity, setSelectedCity] = useState('ALL');
   const [selectedWard, setSelectedWard] = useState('ALL');
-  const [selectedCinemaId, setSelectedCinemaId] = useState(null);
-  const [selectedDate, setSelectedDate] = useState('ALL');
+  const [selectedCinemaId, setSelectedCinemaId] = useState('ALL');
+  const [selectedMovieId, setSelectedMovieId] = useState('ALL');
   const [selectedRoom, setSelectedRoom] = useState('ALL');
+  const [selectedDate, setSelectedDate] = useState('ALL');
 
   const todayKey = getDayKey(new Date());
   const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
+  const movies = useMemo(() => moviesQuery.data || [], [moviesQuery.data]);
 
   // Chỉ liệt kê các Tỉnh/Thành phố thực sự có chi nhánh
   const availableCities = useMemo(
@@ -59,13 +63,12 @@ export default function AdminScheduleScreen() {
     [cinemas],
   );
   const activeCity =
-    selectedCity && availableCities.includes(selectedCity)
-      ? selectedCity
-      : availableCities[0] || '';
+    selectedCity !== 'ALL' && availableCities.includes(selectedCity) ? selectedCity : 'ALL';
 
-  // Chỉ liệt kê các Phường/Xã thực sự có chi nhánh trong Tỉnh/Thành phố đang chọn
+  // Chỉ liệt kê các Phường/Xã thực sự có chi nhánh thuộc khu vực đang chọn
   const availableWards = useMemo(() => {
-    const cityCinemas = cinemas.filter((c) => !activeCity || c.city === activeCity);
+    const cityCinemas =
+      activeCity === 'ALL' ? cinemas : cinemas.filter((c) => c.city === activeCity);
     return [...new Set(cityCinemas.map((c) => c.ward).filter(Boolean))].sort((a, b) =>
       a.localeCompare(b, 'vi'),
     );
@@ -73,21 +76,40 @@ export default function AdminScheduleScreen() {
   const activeWard =
     selectedWard !== 'ALL' && availableWards.includes(selectedWard) ? selectedWard : 'ALL';
 
-  // Chỉ liệt kê các Rạp khớp Tỉnh/Thành phố & Phường/Xã đang chọn
+  // Chỉ liệt kê các chi nhánh khớp Tỉnh/Thành phố & Phường/Xã
   const filteredCinemas = useMemo(
     () =>
       cinemas.filter((c) => {
-        if (activeCity && c.city !== activeCity) return false;
+        if (activeCity !== 'ALL' && c.city !== activeCity) return false;
         if (activeWard !== 'ALL' && c.ward !== activeWard) return false;
         return true;
       }),
     [cinemas, activeCity, activeWard],
   );
+  const activeCinemaId =
+    selectedCinemaId !== 'ALL' && filteredCinemas.some((c) => c.id === selectedCinemaId)
+      ? selectedCinemaId
+      : 'ALL';
 
-  const activeCinema =
-    filteredCinemas.find((item) => item.id === selectedCinemaId) || filteredCinemas[0] || null;
+  const activeMovieId =
+    selectedMovieId !== 'ALL' && movies.some((m) => m.id === selectedMovieId)
+      ? selectedMovieId
+      : 'ALL';
 
-  const showtimesPath = activeCinema ? '/admin/showtimes?cinemaId=' + activeCinema.id : null;
+  const showtimesPath = useMemo(() => {
+    const query = [];
+    if (activeCinemaId !== 'ALL') {
+      query.push('cinemaId=' + encodeURIComponent(activeCinemaId));
+    } else {
+      if (activeCity !== 'ALL') query.push('city=' + encodeURIComponent(activeCity));
+      if (activeWard !== 'ALL') query.push('ward=' + encodeURIComponent(activeWard));
+    }
+    if (activeMovieId !== 'ALL') {
+      query.push('movieId=' + encodeURIComponent(activeMovieId));
+    }
+    return '/admin/showtimes' + (query.length ? '?' + query.join('&') : '');
+  }, [activeCity, activeWard, activeCinemaId, activeMovieId]);
+
   const showtimesQuery = useFetch(showtimesPath, []);
   const allShowtimes = useMemo(
     () =>
@@ -102,7 +124,6 @@ export default function AdminScheduleScreen() {
     () => [...new Set(allShowtimes.map((item) => getDayKey(item.startsAt)))].sort(),
     [allShowtimes],
   );
-
   const activeDate =
     selectedDate !== 'ALL' && availableDates.includes(selectedDate) ? selectedDate : 'ALL';
 
@@ -123,7 +144,6 @@ export default function AdminScheduleScreen() {
       ...rooms.map((room) => ({ value: room, label: room })),
     ];
   }, [dateFilteredShowtimes]);
-
   const activeRoom = roomOptions.some((opt) => opt.value === selectedRoom) ? selectedRoom : 'ALL';
 
   const visibleShowtimes = useMemo(
@@ -134,7 +154,7 @@ export default function AdminScheduleScreen() {
     [dateFilteredShowtimes, activeRoom],
   );
 
-  // Gom nhóm theo Ngày -> Phim để xem trọn bộ tất cả các ngày đang có lịch
+  // Gom nhóm theo Ngày -> Phim để xem toàn bộ lịch đang có rõ ràng, dễ quản lý
   const groupedByDate = useMemo(() => {
     const dateMap = new Map();
     for (const st of visibleShowtimes) {
@@ -154,15 +174,15 @@ export default function AdminScheduleScreen() {
     }
 
     return [...dateMap.entries()].map(([dayKey, movieMap]) => {
-      const movies = [...movieMap.values()];
-      const count = movies.reduce((sum, m) => sum + m.items.length, 0);
-      return { dayKey, count, movies };
+      const moviesInDay = [...movieMap.values()];
+      const count = moviesInDay.reduce((sum, m) => sum + m.items.length, 0);
+      return { dayKey, count, movies: moviesInDay };
     });
   }, [visibleShowtimes]);
 
   const dateOptions = useMemo(
     () => [
-      { value: 'ALL', label: `Tất cả ngày đang có (${availableDates.length} ngày)` },
+      { value: 'ALL', label: `Tất cả (${availableDates.length} ngày)` },
       ...availableDates.map((d) => ({
         value: d,
         label: formatDateHeading(d, todayKey),
@@ -171,40 +191,62 @@ export default function AdminScheduleScreen() {
     [availableDates, todayKey],
   );
 
+  const hasFilters =
+    activeCity !== 'ALL' ||
+    activeWard !== 'ALL' ||
+    activeCinemaId !== 'ALL' ||
+    activeMovieId !== 'ALL' ||
+    activeRoom !== 'ALL' ||
+    activeDate !== 'ALL';
+
+  const activeCinemaObj = filteredCinemas.find((c) => c.id === activeCinemaId);
+  const scopeLabel = activeCinemaObj
+    ? `${activeCinemaObj.name} · ${activeCinemaObj.city}`
+    : activeWard !== 'ALL'
+      ? `${activeWard}${activeCity !== 'ALL' ? ' · ' + activeCity : ''}`
+      : activeCity !== 'ALL'
+        ? `Khu vực ${activeCity}`
+        : 'Toàn hệ thống Cinema';
+
   const totalSold = visibleShowtimes.reduce((sum, st) => sum + (st.soldCount || 0), 0);
   const totalSeats = visibleShowtimes.reduce((sum, st) => sum + (st.seatCount || 0), 0);
+  const showCinemaOnTile = activeCinemaId === 'ALL';
 
   function handleCityChange(nextCity) {
     setSelectedCity(nextCity);
     setSelectedWard('ALL');
-    setSelectedCinemaId(null);
-    setSelectedDate('ALL');
+    setSelectedCinemaId('ALL');
     setSelectedRoom('ALL');
+    setSelectedDate('ALL');
   }
 
   function handleWardChange(nextWard) {
     setSelectedWard(nextWard);
-    setSelectedCinemaId(null);
-    setSelectedDate('ALL');
+    setSelectedCinemaId('ALL');
     setSelectedRoom('ALL');
+    setSelectedDate('ALL');
   }
 
   function handleCinemaChange(nextCinemaId) {
     setSelectedCinemaId(nextCinemaId);
-    setSelectedDate('ALL');
     setSelectedRoom('ALL');
+    setSelectedDate('ALL');
   }
 
-  function handleDateChange(nextDate) {
-    setSelectedDate(nextDate);
+  function handleResetFilters() {
+    setSelectedCity('ALL');
+    setSelectedWard('ALL');
+    setSelectedCinemaId('ALL');
+    setSelectedMovieId('ALL');
     setSelectedRoom('ALL');
+    setSelectedDate('ALL');
   }
 
   function handleOpenCreate() {
     router.push({
       pathname: '/(admin)/schedule-form',
       params: {
-        cinemaId: activeCinema?.id || '',
+        cinemaId: activeCinemaId === 'ALL' ? filteredCinemas[0]?.id || '' : activeCinemaId,
         date: activeDate === 'ALL' ? todayKey : activeDate,
       },
     });
@@ -218,10 +260,21 @@ export default function AdminScheduleScreen() {
     <Screen>
       <Header
         title="Lịch chiếu"
-        subtitle={
-          activeCinema ? `${activeCinema.name} · ${activeCinema.city}` : 'Quản lý suất chiếu'
+        subtitle={scopeLabel}
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {hasFilters && (
+              <Pressable onPress={handleResetFilters} style={styles.resetBtn}>
+                <AppText
+                  style={{ fontSize: 11, color: colors.amber, fontFamily: 'BeVietnamMedium' }}
+                >
+                  Đặt lại
+                </AppText>
+              </Pressable>
+            )}
+            <IconButton outlined name="plus" onPress={handleOpenCreate} />
+          </View>
         }
-        right={<IconButton outlined name="plus" onPress={handleOpenCreate} />}
       />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
@@ -229,7 +282,10 @@ export default function AdminScheduleScreen() {
           <SelectField
             label="Tỉnh / Thành phố"
             value={activeCity}
-            options={availableCities.map((city) => ({ value: city, label: city }))}
+            options={[
+              { value: 'ALL', label: 'Tất cả tỉnh/thành' },
+              ...availableCities.map((city) => ({ value: city, label: city })),
+            ]}
             onChange={handleCityChange}
             style={styles.filterCol}
           />
@@ -247,12 +303,32 @@ export default function AdminScheduleScreen() {
 
         <View style={styles.filterGrid}>
           <SelectField
-            label="Rạp chiếu"
-            value={activeCinema?.id || ''}
-            options={filteredCinemas.map((c) => ({ value: c.id, label: c.name }))}
+            label="Chi nhánh"
+            value={activeCinemaId}
+            options={[
+              { value: 'ALL', label: 'Tất cả chi nhánh' },
+              ...filteredCinemas.map((c) => ({
+                value: c.id,
+                label: c.name,
+                subtitle: [c.ward, c.city].filter(Boolean).join(', '),
+              })),
+            ]}
             onChange={handleCinemaChange}
             style={styles.filterCol}
           />
+          <SelectField
+            label="Bộ phim"
+            value={activeMovieId}
+            options={[
+              { value: 'ALL', label: 'Tất cả phim' },
+              ...movies.map((m) => ({ value: m.id, label: m.title })),
+            ]}
+            onChange={setSelectedMovieId}
+            style={styles.filterCol}
+          />
+        </View>
+
+        <View style={styles.filterGrid}>
           <SelectField
             label="Phòng chiếu"
             value={activeRoom}
@@ -260,15 +336,17 @@ export default function AdminScheduleScreen() {
             onChange={setSelectedRoom}
             style={styles.filterCol}
           />
+          <SelectField
+            label="Ngày chiếu"
+            value={activeDate}
+            options={dateOptions}
+            onChange={(nextDate) => {
+              setSelectedDate(nextDate);
+              setSelectedRoom('ALL');
+            }}
+            style={styles.filterCol}
+          />
         </View>
-
-        <SelectField
-          label="Ngày chiếu"
-          value={activeDate}
-          options={dateOptions}
-          onChange={handleDateChange}
-          style={{ marginBottom: 12 }}
-        />
 
         <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center', paddingBottom: 12 }}>
           <AppIcon name="calendar" size={14} color={colors.amber} />
@@ -330,12 +408,20 @@ export default function AdminScheduleScreen() {
                             style={styles.slotTile}
                           >
                             <View style={styles.slotTopRow}>
-                              <AppText style={{ fontSize: 14, fontFamily: 'BeVietnamBold' }}>
-                                {formatTime(st.startsAt)}
+                              <AppText style={{ fontSize: 13.5, fontFamily: 'BeVietnamBold' }}>
+                                {formatTime(st.startsAt)} – {formatTime(st.endsAt)}
                               </AppText>
                               <View style={[styles.statusDot, { backgroundColor: meta.color }]} />
                             </View>
-                            <AppText style={{ fontSize: 10.5, color: colors.muted, marginTop: 3 }}>
+                            {showCinemaOnTile && (
+                              <AppText
+                                numberOfLines={1}
+                                style={{ fontSize: 10.5, color: colors.text, marginTop: 3 }}
+                              >
+                                {st.cinemaName}
+                              </AppText>
+                            )}
+                            <AppText style={{ fontSize: 10.5, color: colors.muted, marginTop: 2 }}>
                               {st.auditoriumName} · {st.format.split(' · ')[0]}
                             </AppText>
                             <AppText style={{ fontSize: 10.5, color: colors.amber, marginTop: 3 }}>
@@ -364,6 +450,14 @@ export default function AdminScheduleScreen() {
 }
 
 const styles = StyleSheet.create({
+  resetBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#594329',
+    backgroundColor: '#282117',
+  },
   filterGrid: {
     flexDirection: 'row',
     gap: 10,
@@ -401,7 +495,7 @@ const styles = StyleSheet.create({
   slotTile: {
     width: '48.4%',
     paddingVertical: 9,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     borderRadius: 9,
     borderWidth: 1,
     borderColor: '#2d3544',
