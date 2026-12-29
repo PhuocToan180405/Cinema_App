@@ -254,6 +254,9 @@ const SAMPLE_CINEMAS = [
 
 const SAMPLE_ACCOUNTS = [
   { email: 'customer@cinema.test', name: 'Minh Anh', roles: 'CUSTOMER' },
+  { email: 'lananh@cinema.test', name: 'Nguyễn Lan Anh', roles: 'CUSTOMER' },
+  { email: 'quocbao@cinema.test', name: 'Trần Quốc Bảo', roles: 'CUSTOMER' },
+  { email: 'thaovy@cinema.test', name: 'Lê Thảo Vy', roles: 'CUSTOMER' },
   { email: 'staff@cinema.test', name: 'Nhân viên Kiểm vé', roles: 'STAFF' },
   { email: 'admin@cinema.test', name: 'Quản trị Cinema', roles: 'ADMIN' },
 ];
@@ -467,6 +470,324 @@ export async function seed(prisma, defaultPassword) {
       }
     }
   }
+
+  // 7. Nạp dữ liệu mẫu đơn mua vé & doanh thu (trải đều nhiều ngày, 2 tháng & nhiều phim)
+  await seedSampleOrders(prisma, { cinemaList, showingMovies });
+}
+
+// Tạo các đơn hàng mẫu đã thanh toán (VNPAY_SANDBOX) để demo thống kê doanh thu & lịch sử vé
+async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
+  const users = await prisma.user.findMany({
+    where: {
+      email: {
+        in: [
+          'customer@cinema.test',
+          'lananh@cinema.test',
+          'quocbao@cinema.test',
+          'thaovy@cinema.test',
+          'staff@cinema.test',
+        ],
+      },
+    },
+  });
+  const userByEmail = new Map(users.map((u) => [u.email, u]));
+  const staffUser = userByEmail.get('staff@cinema.test') || null;
+  const movieBySlug = new Map(showingMovies.map((m) => [m.slug, m]));
+
+  // Helper tạo 1 đơn đã thanh toán trên một suất chiếu có sẵn
+  async function createConfirmedSampleOrder({
+    code,
+    userEmail,
+    showtime,
+    seatLabels,
+    createdAt,
+    checkedIn = false,
+    paymentCode,
+  }) {
+    const existing = await prisma.order.findUnique({ where: { code } });
+    if (existing) return;
+
+    const customer = userByEmail.get(userEmail);
+    if (!customer || !showtime) return;
+
+    const showtimeSeats = await prisma.showtimeSeat.findMany({
+      where: { showtimeId: showtime.id, status: 'AVAILABLE' },
+      include: { seat: true },
+    });
+
+    const chosenSeats = [];
+    for (const label of seatLabels) {
+      const found = showtimeSeats.find(
+        (item) => item.seat.rowLabel + item.seat.seatNumber === label,
+      );
+      if (found) chosenSeats.push(found);
+    }
+    if (chosenSeats.length === 0) return;
+
+    const total = chosenSeats.reduce((sum, item) => sum + item.price, 0);
+    const snapshot = {
+      title: showtime.movie.title,
+      posterPath: showtime.movie.posterPath,
+      ageRating: showtime.movie.ageRating,
+      durationMinutes: showtime.movie.durationMinutes,
+      cinemaName: showtime.auditorium.cinema.name,
+      address: showtime.auditorium.cinema.address,
+      auditoriumName: showtime.auditorium.name,
+      format: showtime.format,
+      startsAt: showtime.startsAt,
+    };
+
+    const order = await prisma.order.create({
+      data: {
+        code,
+        userId: customer.id,
+        showtimeId: showtime.id,
+        cinemaId: showtime.auditorium.cinemaId,
+        status: 'CONFIRMED',
+        expiresAt: new Date(createdAt.getTime() + 7 * 60 * 1000),
+        total,
+        currency: 'VND',
+        snapshot,
+        paymentProvider: 'VNPAY_SANDBOX',
+        paymentCode: BigInt(paymentCode),
+        paymentStatus: 'SUCCEEDED',
+        amountReceived: total,
+        createdAt,
+        updatedAt: createdAt,
+      },
+    });
+
+    await prisma.ticket.createMany({
+      data: chosenSeats.map((item, idx) => ({
+        orderId: order.id,
+        showtimeId: showtime.id,
+        seatId: item.seatId,
+        label: item.seat.rowLabel + item.seat.seatNumber,
+        seatType: item.seat.type,
+        price: item.price,
+        code: `VE-${code.replace('CN-', '')}-${idx + 1}`,
+        status: checkedIn ? 'CHECKED_IN' : 'VALID',
+        checkedInBy: checkedIn && staffUser ? staffUser.id : null,
+        checkedInAt: checkedIn ? new Date(showtime.startsAt.getTime() - 10 * 60 * 1000) : null,
+        createdAt,
+      })),
+    });
+
+    await prisma.showtimeSeat.updateMany({
+      where: {
+        showtimeId: showtime.id,
+        seatId: { in: chosenSeats.map((item) => item.seatId) },
+      },
+      data: { status: 'SOLD', orderId: order.id },
+    });
+  }
+
+  // A. 6 đơn sắp tới (gồm hôm nay) dùng các suất chiếu tương lai có sẵn -> có vé QR & ghế SOLD trên sơ đồ
+  const upcomingShowtimes = await prisma.showtime.findMany({
+    where: { status: 'ON_SALE', startsAt: { gt: new Date() } },
+    include: {
+      movie: true,
+      auditorium: { include: { cinema: true } },
+    },
+    orderBy: { startsAt: 'asc' },
+    take: 40,
+  });
+
+  const findUpcoming = (slug, preferRoom1 = false) =>
+    upcomingShowtimes.find(
+      (st) => st.movie.slug === slug && (!preferRoom1 || st.auditorium.name === 'Phòng 01'),
+    ) || upcomingShowtimes.find((st) => st.movie.slug === slug);
+
+  const now = new Date();
+  const upcomingSpecs = [
+    {
+      code: 'CN-SEED001',
+      userEmail: 'customer@cinema.test',
+      showtime: findUpcoming('dune-part-two', true),
+      seatLabels: ['H2'],
+      createdAt: new Date(now.getTime() - 45 * 60 * 1000),
+      paymentCode: 990001001,
+    },
+    {
+      code: 'CN-SEED002',
+      userEmail: 'customer@cinema.test',
+      showtime: findUpcoming('oppenheimer'),
+      seatLabels: ['D4', 'D5'],
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      paymentCode: 990001002,
+    },
+    {
+      code: 'CN-SEED003',
+      userEmail: 'lananh@cinema.test',
+      showtime: findUpcoming('inside-out-2', true),
+      seatLabels: ['C3', 'C4', 'C5'],
+      createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
+      paymentCode: 990001003,
+    },
+    {
+      code: 'CN-SEED004',
+      userEmail: 'quocbao@cinema.test',
+      showtime: findUpcoming('deadpool-wolverine'),
+      seatLabels: ['E4', 'E5', 'E6'],
+      createdAt: new Date(now.getTime() - 4 * 60 * 60 * 1000),
+      paymentCode: 990001004,
+    },
+    {
+      code: 'CN-SEED005',
+      userEmail: 'thaovy@cinema.test',
+      showtime: findUpcoming('spider-verse'),
+      seatLabels: ['F3', 'F4'],
+      createdAt: new Date(now.getTime() - 26 * 60 * 60 * 1000),
+      paymentCode: 990001005,
+    },
+    {
+      code: 'CN-SEED006',
+      userEmail: 'lananh@cinema.test',
+      showtime: findUpcoming('a-quiet-place'),
+      seatLabels: ['D6', 'D7'],
+      createdAt: new Date(now.getTime() - 28 * 60 * 60 * 1000),
+      paymentCode: 990001006,
+    },
+  ];
+
+  for (const spec of upcomingSpecs) {
+    await createConfirmedSampleOrder(spec);
+  }
+
+  // B. 8 đơn quá khứ (rải đều 1..5 ngày trước và tháng trước) -> biểu đồ Theo ngày, Theo tháng, Theo phim & tab Lịch sử
+  const firstRoom = await prisma.auditorium.findFirst({
+    where: { cinemaId: cinemaList[0].id, name: 'Phòng 01' },
+    include: { cinema: true, seats: true },
+  });
+  if (!firstRoom) return;
+
+  const pastSpecs = [
+    {
+      code: 'CN-SEED007',
+      daysAgo: 1,
+      slug: 'dune-part-two',
+      userEmail: 'customer@cinema.test',
+      seatLabels: ['E4', 'E5'],
+      price: 95000,
+      paymentCode: 990001007,
+    },
+    {
+      code: 'CN-SEED008',
+      daysAgo: 1,
+      slug: 'deadpool-wolverine',
+      userEmail: 'quocbao@cinema.test',
+      seatLabels: ['H1', 'H2'],
+      price: 95000,
+      paymentCode: 990001008,
+    },
+    {
+      code: 'CN-SEED009',
+      daysAgo: 2,
+      slug: 'oppenheimer',
+      userEmail: 'thaovy@cinema.test',
+      seatLabels: ['D3', 'D4', 'D5'],
+      price: 115000,
+      paymentCode: 990001009,
+    },
+    {
+      code: 'CN-SEED010',
+      daysAgo: 3,
+      slug: 'inside-out-2',
+      userEmail: 'lananh@cinema.test',
+      seatLabels: ['C2', 'C3', 'C4', 'C5'],
+      price: 90000,
+      paymentCode: 990001010,
+    },
+    {
+      code: 'CN-SEED011',
+      daysAgo: 4,
+      slug: 'parasite',
+      userEmail: 'customer@cinema.test',
+      seatLabels: ['F5', 'F6'],
+      price: 95000,
+      paymentCode: 990001011,
+    },
+    {
+      code: 'CN-SEED012',
+      daysAgo: 5,
+      slug: 'godzilla-x-kong',
+      userEmail: 'quocbao@cinema.test',
+      seatLabels: ['D4', 'D5', 'D6'],
+      price: 95000,
+      paymentCode: 990001012,
+    },
+    {
+      code: 'CN-SEED013',
+      daysAgo: 35,
+      slug: 'dune-part-two',
+      userEmail: 'lananh@cinema.test',
+      seatLabels: ['E3', 'E4', 'E5', 'E6'],
+      price: 115000,
+      paymentCode: 990001013,
+    },
+    {
+      code: 'CN-SEED014',
+      daysAgo: 38,
+      slug: 'spider-verse',
+      userEmail: 'thaovy@cinema.test',
+      seatLabels: ['H3', 'H4'],
+      price: 95000,
+      paymentCode: 990001014,
+    },
+  ];
+
+  for (const spec of pastSpecs) {
+    const existingOrder = await prisma.order.findUnique({ where: { code: spec.code } });
+    if (existingOrder) continue;
+
+    const movie = movieBySlug.get(spec.slug);
+    if (!movie) continue;
+
+    const startsAt = new Date(now.getTime() - spec.daysAgo * 24 * 60 * 60 * 1000);
+    startsAt.setMinutes(0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + movie.durationMinutes * 60 * 1000);
+    const cleaningUntil = new Date(endsAt.getTime() + 15 * 60 * 1000);
+
+    let pastShowtime = await prisma.showtime.findFirst({
+      where: { auditoriumId: firstRoom.id, startsAt },
+      include: { movie: true, auditorium: { include: { cinema: true } } },
+    });
+
+    if (!pastShowtime) {
+      pastShowtime = await prisma.showtime.create({
+        data: {
+          movieId: movie.id,
+          auditoriumId: firstRoom.id,
+          startsAt,
+          endsAt,
+          cleaningUntil,
+          format: '2D · Phụ đề',
+          standardPrice: spec.price,
+          vipPrice: 200000,
+        },
+        include: { movie: true, auditorium: { include: { cinema: true } } },
+      });
+
+      await prisma.showtimeSeat.createMany({
+        data: firstRoom.seats.map((seat) => ({
+          showtimeId: pastShowtime.id,
+          seatId: seat.id,
+          price: seat.type === 'COUPLE' ? 200000 : spec.price,
+          status: 'AVAILABLE',
+        })),
+      });
+    }
+
+    await createConfirmedSampleOrder({
+      code: spec.code,
+      userEmail: spec.userEmail,
+      showtime: pastShowtime,
+      seatLabels: spec.seatLabels,
+      createdAt: new Date(startsAt.getTime() - 2 * 60 * 60 * 1000),
+      checkedIn: true,
+      paymentCode: spec.paymentCode,
+    });
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -475,7 +796,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     await seed(prisma, process.env.SEED_PASSWORD);
     console.log(
-      'Đã nạp dữ liệu mẫu thành công (7 rạp tại 3 tỉnh/thành, 10 phim thật TMDB + YouTube + Đạo diễn/Diễn viên, 3 sự kiện rạp thật, 3 tài khoản).',
+      'Đã nạp dữ liệu mẫu thành công (7 rạp tại 3 tỉnh/thành, 10 phim thật, 3 sự kiện, 6 tài khoản, 14 đơn vé & doanh thu mẫu).',
     );
   } finally {
     await prisma.$disconnect();
