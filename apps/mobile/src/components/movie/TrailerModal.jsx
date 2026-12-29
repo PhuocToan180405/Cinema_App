@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Image,
+  ActivityIndicator,
   Linking,
   Modal,
   Platform,
@@ -16,6 +16,8 @@ import { AppIcon } from '../common/AppIcon';
 import { AppButton } from '../common/AppButton';
 import { MoviePoster } from './MoviePoster';
 
+const NativeWebView = Platform.OS === 'web' ? null : require('react-native-webview').WebView;
+
 // Tách mã video YouTube từ link (hỗ trợ youtube.com/watch?v=..., youtu.be/..., embed/..., shorts/...)
 function extractYouTubeId(url) {
   if (!url || typeof url !== 'string') return null;
@@ -25,6 +27,35 @@ function extractYouTubeId(url) {
   return match ? match[1] : null;
 }
 
+// Tạo trang HTML nhúng YouTube với Referer chuẩn để tránh lỗi 153 trên WebView di động
+function buildYouTubePlayerHtml(videoId) {
+  return `<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <style>
+    html, body, iframe {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      border: 0;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+    allowfullscreen
+  ></iframe>
+</body>
+</html>`;
+}
+
 export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -32,11 +63,12 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   const nativeHeight = Math.round((nativeWidth * 9) / 16);
 
   const videoId = extractYouTubeId(movie?.trailerUrl);
-  const youtubeWatchUrl = videoId ? `https://www.youtube.com/watch?v=${videoId}` : movie?.trailerUrl;
+  const youtubeWatchUrl = videoId
+    ? `https://www.youtube.com/watch?v=${videoId}`
+    : movie?.trailerUrl;
   const youtubeEmbedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`
     : null;
-  const youtubeThumbUrl = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
 
   function handleOpenYoutube() {
     if (youtubeWatchUrl) {
@@ -45,7 +77,12 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   }
 
   return (
-    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      presentationStyle="fullScreen"
+      onRequestClose={onClose}
+    >
       <View style={styles.screen}>
         <View style={[styles.header, { top: Math.max(38, insets.top + 12) }]}>
           <View style={{ flex: 1 }}>
@@ -98,21 +135,26 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
               borderRadius: 12,
             }}
           >
-            {visible && videoId ? (
-              <Pressable onPress={handleOpenYoutube} style={styles.nativePreview}>
-                <Image
-                  source={{ uri: youtubeThumbUrl }}
-                  style={StyleSheet.absoluteFill}
-                  resizeMode="cover"
-                />
-                <View style={styles.darkOverlay} />
-                <View style={styles.playCircle}>
-                  <AppIcon name="play" size={28} color={colors.amber} />
-                </View>
-                <AppText style={{ fontSize: 12, color: '#ffffff', fontFamily: 'BeVietnamSemi' }}>
-                  Chạm để phát trailer
-                </AppText>
-              </Pressable>
+            {visible && videoId && NativeWebView ? (
+              <NativeWebView
+                source={{
+                  html: buildYouTubePlayerHtml(videoId),
+                  baseUrl: 'https://www.youtube-nocookie.com',
+                }}
+                style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }]}
+                allowsFullscreenVideo
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+                javaScriptEnabled
+                domStorageEnabled
+                originWhitelist={['*']}
+                startInLoadingState
+                renderLoading={() => (
+                  <View style={styles.loadingOverlay}>
+                    <ActivityIndicator color={colors.amber} size="large" />
+                  </View>
+                )}
+              />
             ) : (
               <>
                 {movie && (
@@ -132,6 +174,13 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
         )}
 
         <View style={[styles.footer, { bottom: Math.max(32, insets.bottom + 12) }]}>
+          {Boolean(videoId) && Platform.OS !== 'web' && (
+            <Pressable onPress={handleOpenYoutube} style={styles.youtubeFallback}>
+              <AppText style={{ fontSize: 11, color: colors.muted }}>
+                Không phát được? Mở trên YouTube
+              </AppText>
+            </Pressable>
+          )}
           <AppButton
             secondary
             icon="back"
@@ -176,16 +225,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nativePreview: {
-    width: '100%',
-    height: '100%',
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-  },
-  darkOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#00000066',
   },
   playCircle: {
     width: 60,
@@ -197,9 +241,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#13100ccc',
   },
+  youtubeFallback: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
   footer: {
     position: 'absolute',
     left: 22,
     right: 22,
+    gap: 6,
   },
 });

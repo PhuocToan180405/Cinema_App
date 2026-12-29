@@ -4,13 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import { useFetch } from '../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../src/theme/colors';
-import {
-  formatDate,
-  formatMoney,
-  formatTime,
-  getDayKey,
-  getUpcomingDates,
-} from '../../src/utils/format';
+import { formatDate, formatMoney, formatTime, getDayKey } from '../../src/utils/format';
 import { AppText } from '../../src/components/common/AppText';
 import { AppIcon } from '../../src/components/common/AppIcon';
 import { AppButton } from '../../src/components/common/AppButton';
@@ -37,13 +31,15 @@ export default function MovieDetailScreen() {
   const allShowtimes = showtimesQuery.data || [];
   const cinemas = cinemasQuery.data || [];
 
+  const availableDates = [...new Set(allShowtimes.map((item) => getDayKey(item.startsAt)))].sort();
   const activeDate =
-    selectedDate || (allShowtimes[0] ? getDayKey(allShowtimes[0].startsAt) : getUpcomingDates()[0]);
-  const availableDates = [
-    ...new Set([...getUpcomingDates(), ...allShowtimes.map((item) => getDayKey(item.startsAt))]),
-  ].sort();
+    selectedDate && availableDates.includes(selectedDate)
+      ? selectedDate
+      : availableDates[0] || null;
 
-  const dayShowtimes = allShowtimes.filter((item) => getDayKey(item.startsAt) === activeDate);
+  const dayShowtimes = activeDate
+    ? allShowtimes.filter((item) => getDayKey(item.startsAt) === activeDate)
+    : [];
   const selectedShowtime = selectedShowtimeId
     ? dayShowtimes.find((item) => item.id === selectedShowtimeId)
     : dayShowtimes[0];
@@ -75,7 +71,10 @@ export default function MovieDetailScreen() {
         </View>
       ) : movie ? (
         <>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 22 }}
+          >
             <View style={{ height: 230, overflow: 'hidden' }}>
               <MoviePoster movie={movie} variant="detail" style={StyleSheet.absoluteFill} />
               <AppText style={styles.heroTitle}>{movie.title.toLocaleUpperCase('vi')}</AppText>
@@ -86,9 +85,7 @@ export default function MovieDetailScreen() {
                 <AppText style={styles.ageTag}>{movie.ageRating}</AppText>
                 <AppText style={commonStyles.mutedText}>{movie.durationMinutes} phút</AppText>
                 <AppText style={commonStyles.mutedText}>·</AppText>
-                <AppText style={commonStyles.mutedText}>
-                  {selectedShowtime?.format || '2D'}
-                </AppText>
+                <AppText style={commonStyles.mutedText}>{selectedShowtime?.format || '2D'}</AppText>
                 <Pressable
                   onPress={() => setShowTrailer(true)}
                   style={{ marginLeft: 'auto', padding: 6 }}
@@ -110,28 +107,38 @@ export default function MovieDetailScreen() {
 
               <View style={commonStyles.divider} />
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
                 <AppText style={{ fontSize: 15, fontFamily: 'BeVietnamSemi' }}>
                   Chọn suất chiếu
                 </AppText>
-                <AppText style={commonStyles.mutedText}>
-                  Tháng {Number(activeDate.slice(5, 7))}, {activeDate.slice(0, 4)}
-                </AppText>
+                {activeDate && (
+                  <AppText style={commonStyles.mutedText}>
+                    Tháng {Number(activeDate.slice(5, 7))}, {activeDate.slice(0, 4)}
+                  </AppText>
+                )}
               </View>
 
-              <DateStrip
-                dates={availableDates}
-                selectedDate={activeDate}
-                onSelectDate={(newDate) => {
-                  setSelectedDate(newDate);
-                  setSelectedShowtimeId(null);
-                }}
-              />
+              {availableDates.length > 0 && (
+                <DateStrip
+                  dates={availableDates}
+                  selectedDate={activeDate}
+                  onSelectDate={(newDate) => {
+                    setSelectedDate(newDate);
+                    setSelectedShowtimeId(null);
+                  }}
+                />
+              )}
 
               {showtimesQuery.loading && allShowtimes.length === 0 ? (
                 <LoadingView />
               ) : dayShowtimes.length === 0 ? (
-                <MessageBox>Chưa có suất chiếu cho ngày này. Bạn thử chọn ngày khác nhé.</MessageBox>
+                <MessageBox>Phim này hiện chưa có suất chiếu nào đang mở bán.</MessageBox>
               ) : (
                 cinemaIdsForDay.map((cinemaId) => {
                   const cinemaShowtimes = dayShowtimes.filter((item) => item.cinemaId === cinemaId);
@@ -147,7 +154,12 @@ export default function MovieDetailScreen() {
                       </View>
 
                       {cinemaInfo && (
-                        <AppText style={[commonStyles.mutedText, { marginTop: 4, marginBottom: 12, marginLeft: 26 }]}>
+                        <AppText
+                          style={[
+                            commonStyles.mutedText,
+                            { marginTop: 4, marginBottom: 12, marginLeft: 26 },
+                          ]}
+                        >
                           {cinemaInfo.address}, {cinemaInfo.city}
                         </AppText>
                       )}
@@ -167,7 +179,12 @@ export default function MovieDetailScreen() {
                                 },
                               ]}
                             >
-                              <AppText style={{ fontSize: 14, color: isSelected ? colors.amber : colors.text }}>
+                              <AppText
+                                style={{
+                                  fontSize: 14,
+                                  color: isSelected ? colors.amber : colors.text,
+                                }}
+                              >
                                 {formatTime(showtime.startsAt)}
                               </AppText>
                               <AppText style={{ fontSize: 10, color: colors.muted, marginTop: 4 }}>
