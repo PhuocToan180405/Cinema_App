@@ -16,6 +16,7 @@ export default function AdminTabsLayout() {
     >
       <Tabs.Screen name="movies" options={{ title: 'Phim', cinemaIcon: 'film' }} />
       <Tabs.Screen name="dashboard" options={{ title: 'Lịch chiếu', cinemaIcon: 'calendar' }} />
+      <Tabs.Screen name="revenue" options={{ title: 'Doanh thu', cinemaIcon: 'chart' }} />
       <Tabs.Screen name="orders" options={{ title: 'Đơn vé', cinemaIcon: 'ticket' }} />
       <Tabs.Screen name="more" options={{ title: 'Thêm', cinemaIcon: 'menu' }} />
     </Tabs>

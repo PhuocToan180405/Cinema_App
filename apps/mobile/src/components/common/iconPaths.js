@@ -38,4 +38,5 @@ export const iconPaths = {
   camera: 'M3 6h5l2-3h4l2 3h5v15H3V6Zm13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   shield: 'm12 2 9 4v6c0 6-9 10-9 10S3 18 3 12V6l9-4Zm-4 10 3 3 5-6',
   headphones: 'M3 14v-2a9 9 0 0 1 18 0v2M3 13h4v8H3v-8Zm14 0h4v8h-4v-8',
+  chart: 'M4 20h16M7 16v-5m5 5V7m5 9v-8',
 };

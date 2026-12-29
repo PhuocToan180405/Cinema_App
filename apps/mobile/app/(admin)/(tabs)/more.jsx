@@ -44,11 +44,7 @@ export default function AdminMoreScreen() {
             title="Tài khoản & phân quyền"
             onPress={() => router.push('/(admin)/users')}
           />
-          <MenuItem
-            icon="qr"
-            title="Kiểm vé QR"
-            onPress={() => router.push('/(staff)/check-in')}
-          />
+          <MenuItem icon="qr" title="Kiểm vé QR" onPress={() => router.push('/(staff)/check-in')} />
           <MenuItem
             icon="film"
             title="Quản lý phim"
@@ -60,9 +56,14 @@ export default function AdminMoreScreen() {
             onPress={() => router.push('/(admin)/events')}
           />
           <MenuItem
+            icon="chart"
+            title="Thống kê doanh thu"
+            onPress={() => router.navigate('/(admin)/(tabs)/revenue')}
+          />
+          <MenuItem
             last
             icon="ticket"
-            title="Đơn vé & doanh thu"
+            title="Quản lý đơn vé"
             onPress={() => router.navigate('/(admin)/(tabs)/orders')}
           />
         </View>

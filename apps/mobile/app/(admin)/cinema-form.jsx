@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { cinemaSchema } from '@cinema/contracts/catalog';
 import { useFetch } from '../../src/hooks/useFetch';
 import { commonStyles } from '../../src/theme/colors';
+import { ALL_VIETNAM_CITIES, getWardsByCity } from '../../src/constants/vietnamLocations';
 import { AppText } from '../../src/components/common/AppText';
 import { AppButton } from '../../src/components/common/AppButton';
 import { LoadingView, MessageBox } from '../../src/components/common/ScreenLayout';
@@ -14,16 +15,37 @@ import {
   SwitchField,
   useFormSubmit,
 } from '../../src/components/admin/AdminFormScreen';
+import { SelectField } from '../../src/components/admin/SelectField';
 
 function CinemaEditor({ existingCinema }) {
   const router = useRouter();
   const formSubmit = useFormSubmit();
 
   const [name, setName] = useState(existingCinema?.name || '');
-  const [address, setAddress] = useState(existingCinema?.address || '');
-  const [ward, setWard] = useState(existingCinema?.ward || '');
   const [city, setCity] = useState(existingCinema?.city || '');
+  const [ward, setWard] = useState(existingCinema?.ward || '');
+  const [address, setAddress] = useState(existingCinema?.address || '');
   const [isActive, setIsActive] = useState(existingCinema ? existingCinema.isActive : true);
+
+  const cityOptions = useMemo(() => {
+    const list =
+      city && !ALL_VIETNAM_CITIES.includes(city)
+        ? [city, ...ALL_VIETNAM_CITIES]
+        : ALL_VIETNAM_CITIES;
+    return list.map((item) => ({ value: item, label: item }));
+  }, [city]);
+
+  const wardOptions = useMemo(() => {
+    const baseWards = getWardsByCity(city);
+    const list = ward && !baseWards.includes(ward) ? [ward, ...baseWards] : baseWards;
+    return list.map((item) => ({ value: item, label: item }));
+  }, [city, ward]);
+
+  function handleCityChange(nextCity) {
+    setCity(nextCity);
+    const nextWards = getWardsByCity(nextCity);
+    setWard(nextWards[0] || '');
+  }
 
   function handleSave() {
     formSubmit.submit({
@@ -37,20 +59,39 @@ function CinemaEditor({ existingCinema }) {
 
   return (
     <>
-      <FormInput label="Tên chi nhánh" value={name} onChangeText={setName} />
-      <FormInput label="Số nhà, tên đường" value={address} onChangeText={setAddress} />
       <FormInput
-        label="Phường / Xã / Khu vực"
-        value={ward}
-        onChangeText={setWard}
-        placeholder="VD: Phường Hải Châu"
+        label="Tên chi nhánh"
+        value={name}
+        onChangeText={setName}
+        placeholder="VD: Cinema Vincom Đà Nẵng"
       />
-      <FormInput
+
+      <SelectField
         label="Tỉnh / Thành phố"
         value={city}
-        onChangeText={setCity}
-        placeholder="VD: Đà Nẵng, TP. Hồ Chí Minh, Hà Nội"
+        placeholder="Chọn Tỉnh / Thành phố"
+        options={cityOptions}
+        searchable
+        onChange={handleCityChange}
       />
+
+      <SelectField
+        label="Phường / Xã"
+        value={ward}
+        disabled={!city}
+        placeholder={city ? 'Chọn Phường / Xã' : 'Chọn Tỉnh / Thành phố trước'}
+        options={wardOptions}
+        searchable
+        onChange={setWard}
+      />
+
+      <FormInput
+        label="Số nhà, tên đường"
+        value={address}
+        onChangeText={setAddress}
+        placeholder="VD: 910A Ngô Quyền"
+      />
+
       <SwitchField label="Chi nhánh đang hoạt động" value={isActive} onChange={setIsActive} />
 
       {Boolean(formSubmit.error) && <MessageBox error>{formSubmit.error}</MessageBox>}
