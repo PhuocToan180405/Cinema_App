@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFetch } from '../../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../../src/theme/colors';
@@ -12,25 +12,140 @@ import {
   Screen,
 } from '../../../src/components/common/ScreenLayout';
 import { Chip } from '../../../src/components/common/Chip';
+import { SelectField } from '../../../src/components/admin/SelectField';
 
 export default function AdminRevenueScreen() {
-  const [chartTab, setChartTab] = useState('day'); // 'day' | 'month' | 'movie'
-  const statsQuery = useFetch('/admin/order-stats');
+  const [selectedCity, setSelectedCity] = useState('ALL');
+  const [selectedWard, setSelectedWard] = useState('ALL');
+  const [selectedCinemaId, setSelectedCinemaId] = useState('ALL');
+  const [chartTab, setChartTab] = useState('day'); // 'day' | 'month' | 'movie' | 'cinema'
+
+  const cinemasQuery = useFetch('/admin/cinemas', []);
+  const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
+
+  // Chỉ hiện các Tỉnh/Thành phố thực sự có chi nhánh
+  const availableCities = useMemo(
+    () =>
+      [...new Set(cinemas.map((c) => c.city).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, 'vi'),
+      ),
+    [cinemas],
+  );
+  const activeCity =
+    selectedCity !== 'ALL' && availableCities.includes(selectedCity) ? selectedCity : 'ALL';
+
+  // Chỉ hiện các Phường/Xã có chi nhánh thuộc khu vực đang chọn
+  const availableWards = useMemo(() => {
+    const cityCinemas =
+      activeCity === 'ALL' ? cinemas : cinemas.filter((c) => c.city === activeCity);
+    return [...new Set(cityCinemas.map((c) => c.ward).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'vi'),
+    );
+  }, [cinemas, activeCity]);
+  const activeWard =
+    selectedWard !== 'ALL' && availableWards.includes(selectedWard) ? selectedWard : 'ALL';
+
+  // Chỉ hiện các chi nhánh khớp Tỉnh/Thành phố và Phường/Xã
+  const filteredCinemas = useMemo(
+    () =>
+      cinemas.filter((c) => {
+        if (activeCity !== 'ALL' && c.city !== activeCity) return false;
+        if (activeWard !== 'ALL' && c.ward !== activeWard) return false;
+        return true;
+      }),
+    [cinemas, activeCity, activeWard],
+  );
+  const activeCinemaId =
+    selectedCinemaId !== 'ALL' && filteredCinemas.some((c) => c.id === selectedCinemaId)
+      ? selectedCinemaId
+      : 'ALL';
+
+  const statsPath = useMemo(() => {
+    const query = [];
+    if (activeCinemaId !== 'ALL') {
+      query.push('cinemaId=' + encodeURIComponent(activeCinemaId));
+    } else {
+      if (activeCity !== 'ALL') query.push('city=' + encodeURIComponent(activeCity));
+      if (activeWard !== 'ALL') query.push('ward=' + encodeURIComponent(activeWard));
+    }
+    return '/admin/order-stats' + (query.length ? '?' + query.join('&') : '');
+  }, [activeCity, activeWard, activeCinemaId]);
+
+  const statsQuery = useFetch(statsPath);
   const stats = statsQuery.data;
+
+  const activeCinemaObj = filteredCinemas.find((c) => c.id === activeCinemaId);
+  const scopeSubtitle = activeCinemaObj
+    ? `${activeCinemaObj.name} · ${activeCinemaObj.city}`
+    : activeWard !== 'ALL'
+      ? `${activeWard}${activeCity !== 'ALL' ? ' · ' + activeCity : ''}`
+      : activeCity !== 'ALL'
+        ? `Khu vực ${activeCity}`
+        : 'Toàn hệ thống Cinema';
 
   const breakdownRows =
     chartTab === 'day'
       ? stats?.byDay || []
       : chartTab === 'month'
         ? stats?.byMonth || []
-        : stats?.byMovie || [];
+        : chartTab === 'movie'
+          ? stats?.byMovie || []
+          : stats?.byCinema || [];
   const maxRevenue = Math.max(1, ...breakdownRows.map((item) => item.revenue || 0));
+
+  function handleCityChange(nextCity) {
+    setSelectedCity(nextCity);
+    setSelectedWard('ALL');
+    setSelectedCinemaId('ALL');
+  }
+
+  function handleWardChange(nextWard) {
+    setSelectedWard(nextWard);
+    setSelectedCinemaId('ALL');
+  }
 
   return (
     <Screen>
-      <Header title="Doanh thu" subtitle="Thống kê theo ngày, tháng & từng bộ phim" />
+      <Header title="Doanh thu" subtitle={scopeSubtitle} />
 
       <Content>
+        <View style={styles.filterGrid}>
+          <SelectField
+            label="Tỉnh / Thành phố"
+            value={activeCity}
+            options={[
+              { value: 'ALL', label: 'Tất cả tỉnh/thành' },
+              ...availableCities.map((city) => ({ value: city, label: city })),
+            ]}
+            onChange={handleCityChange}
+            style={styles.filterCol}
+          />
+          <SelectField
+            label="Phường / Xã"
+            value={activeWard}
+            options={[
+              { value: 'ALL', label: 'Tất cả phường' },
+              ...availableWards.map((ward) => ({ value: ward, label: ward })),
+            ]}
+            onChange={handleWardChange}
+            style={styles.filterCol}
+          />
+        </View>
+
+        <SelectField
+          label="Chi nhánh / Rạp chiếu"
+          value={activeCinemaId}
+          options={[
+            { value: 'ALL', label: 'Tất cả chi nhánh' },
+            ...filteredCinemas.map((c) => ({
+              value: c.id,
+              label: activeCity === 'ALL' ? `${c.name} (${c.city})` : c.name,
+            })),
+          ]}
+          onChange={setSelectedCinemaId}
+          style={{ marginBottom: 4 }}
+        />
+
         {statsQuery.error && <MessageBox error>{statsQuery.error}</MessageBox>}
 
         <View style={styles.kpiGrid}>
@@ -82,17 +197,18 @@ export default function AdminRevenueScreen() {
             Chi tiết doanh thu
           </AppText>
 
-          <View style={{ flexDirection: 'row', gap: 7, marginTop: 10, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 14 }}>
             {[
-              { key: 'day', label: 'Theo ngày' },
-              { key: 'month', label: 'Theo tháng' },
-              { key: 'movie', label: 'Theo phim' },
+              { key: 'day', label: 'Ngày' },
+              { key: 'month', label: 'Tháng' },
+              { key: 'movie', label: 'Phim' },
+              { key: 'cinema', label: 'Chi nhánh' },
             ].map((tab) => (
               <Chip
                 key={tab.key}
                 active={chartTab === tab.key}
                 onPress={() => setChartTab(tab.key)}
-                style={{ flex: 1, alignItems: 'center' }}
+                style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}
               >
                 {tab.label}
               </Chip>
@@ -103,7 +219,7 @@ export default function AdminRevenueScreen() {
             <LoadingView />
           ) : breakdownRows.length === 0 ? (
             <AppText style={commonStyles.mutedText}>
-              Chưa có đơn hàng đã thanh toán để thống kê.
+              Chưa có đơn hàng đã thanh toán cho khu vực / chi nhánh này.
             </AppText>
           ) : (
             <View style={{ gap: 12 }}>
@@ -149,6 +265,14 @@ export default function AdminRevenueScreen() {
 }
 
 const styles = StyleSheet.create({
+  filterGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  filterCol: {
+    flex: 1,
+    marginBottom: 10,
+  },
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

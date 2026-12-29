@@ -21,16 +21,32 @@ function toVnParts(dateValue) {
 export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   const router = Router();
 
-  router.get('/admin/order-stats', async (_req, res) => {
+  router.get('/admin/order-stats', async (req, res) => {
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
+    const city = String(req.query.city || '').trim();
+    const ward = String(req.query.ward || '').trim();
+    const cinemaId = String(req.query.cinemaId || '').trim();
+
+    const where = { status: 'CONFIRMED' };
+    if (cinemaId) {
+      where.cinemaId = cinemaId;
+    } else if (city || ward) {
+      where.cinema = {
+        ...(city ? { city } : {}),
+        ...(ward ? { ward } : {}),
+      };
+    }
+
     const confirmedOrders = await prisma.order.findMany({
-      where: { status: 'CONFIRMED' },
+      where,
       select: {
         id: true,
         total: true,
         createdAt: true,
         snapshot: true,
+        cinemaId: true,
+        cinema: { select: { id: true, name: true, city: true, ward: true } },
         showtime: {
           select: {
             movieId: true,
@@ -53,6 +69,7 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
     const dayMap = new Map();
     const monthMap = new Map();
     const movieMap = new Map();
+    const cinemaMap = new Map();
 
     for (const order of confirmedOrders) {
       const amount = order.total || 0;
@@ -108,11 +125,28 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       movieEntry.orders += 1;
       movieEntry.tickets += ticketCount;
       movieMap.set(movieId, movieEntry);
+
+      const cId = order.cinema?.id || order.cinemaId || 'unknown';
+      const cLabel = order.cinema
+        ? `${order.cinema.name} (${order.cinema.city})`
+        : order.snapshot?.cinemaName || 'Chi nhánh khác';
+      const cinemaEntry = cinemaMap.get(cId) || {
+        key: cId,
+        label: cLabel,
+        revenue: 0,
+        orders: 0,
+        tickets: 0,
+      };
+      cinemaEntry.revenue += amount;
+      cinemaEntry.orders += 1;
+      cinemaEntry.tickets += ticketCount;
+      cinemaMap.set(cId, cinemaEntry);
     }
 
     const byDay = [...dayMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 7);
     const byMonth = [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 6);
     const byMovie = [...movieMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8);
+    const byCinema = [...cinemaMap.values()].sort((a, b) => b.revenue - a.revenue);
 
     res.json({
       data: {
@@ -127,6 +161,7 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
         byDay,
         byMonth,
         byMovie,
+        byCinema,
       },
     });
   });
