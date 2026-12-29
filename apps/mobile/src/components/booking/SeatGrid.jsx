@@ -60,9 +60,7 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
                     ? seat.number === coupleMiddleAisle + 1
                     : seat.number === middleAisle + 1;
 
-                  let seatText = isCouple ? '♥ ' + seat.number : String(seat.number);
-                  if (seat.status === 'SOLD') seatText = '×';
-                  else if (seat.status === 'HELD') seatText = '–';
+                  const seatText = isCouple ? '♥ ' + seat.number : String(seat.number);
 
                   return (
                     <Pressable
@@ -84,8 +82,10 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
                           color: isSelected
                             ? '#20180d'
                             : seat.status === 'SOLD'
-                              ? '#596271'
-                              : '#d9dee7',
+                              ? '#555d6b'
+                              : seat.status === 'HELD'
+                                ? '#8e97a8'
+                                : '#d9dee7',
                         }}
                       >
                         {seatText}
@@ -144,13 +144,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#2d1c26',
   },
   seatSold: {
-    backgroundColor: '#1b1e25',
-    borderColor: '#242b35',
+    backgroundColor: '#14171d',
+    borderColor: '#1d212b',
+    opacity: 0.35,
   },
   seatHeld: {
-    backgroundColor: '#32303b',
-    borderColor: '#8791aa',
+    backgroundColor: '#252630',
+    borderColor: '#6d768c',
     borderStyle: 'dashed',
+    opacity: 0.65,
   },
   seatSelected: {
     backgroundColor: colors.amber,
