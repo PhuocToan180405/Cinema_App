@@ -185,17 +185,18 @@ Mật khẩu mặc định là `123456` (có thể đổi bằng biến `SEED_PA
 #### Khách hàng (`CUSTOMER`)
 
 1. Đăng nhập bằng `customer@cinema.test` / `123456` hoặc đăng ký mới (nếu chưa cấu hình SMTP, mã OTP 6 chữ số sẽ in trực tiếp trên console backend).
-2. Xem **Trang chủ** / **Khám phá** để chọn phim, xem trailer YouTube, lọc theo thể loại.
-3. Chọn rạp, ngày và suất chiếu → chọn ghế trống (ghế thường hoặc ghế đôi hàng cuối, đồng bộ real-time) → giữ ghế 7 phút.
-4. Nhấn **Thanh toán VNPAY Sandbox** và thanh toán bằng thẻ test NCB → xem vé điện tử kèm **mã QR** tại tab **Vé của tôi**.
+2. Xem **Trang chủ** / **Khám phá** để chọn phim, xem thông tin đạo diễn/diễn viên, phát trailer YouTube ngay trong ứng dụng, lọc phim theo thể loại.
+3. Lọc chi nhánh theo **Tỉnh / Thành phố & Phường / Xã**, chọn ngày có suất và suất chiếu → chọn ghế trống (ghế thường hoặc ghế đôi hàng cuối, đồng bộ real-time) → giữ ghế 7 phút.
+4. Nhấn **Thanh toán** để mở cổng VNPAY Sandbox ngay trong app và thanh toán bằng thẻ test NCB → xem vé điện tử kèm **mã QR** tại tab **Vé của tôi** (_Sắp tới_ & _Lịch sử_).
 5. Dùng tab **Trợ lý AI** để hỏi gợi ý phim/suất chiếu, hoặc vào **Tài khoản** để đổi thông tin và mật khẩu.
 
 #### Nhân viên kiểm vé (`STAFF`)
 
-1. Đăng nhập bằng `staff@cinema.test` / `123456`.
-2. Mở màn hình **Kiểm vé**, quét mã QR bằng camera hoặc nhập tay mã vé (`VE-...`), kiểm tra thông tin và xác nhận **Check-in**.
+1. Đăng nhập bằng `staff@cinema.test` / `123456` → ứng dụng tự chuyển thẳng vào màn hình **Kiểm vé QR**.
+2. Quét mã QR bằng camera hoặc nhập tay mã vé (`VE-...`), kiểm tra thông tin vé hợp lệ (trong khung giờ trước giờ chiếu 30 phút đến khi kết thúc suất) và xác nhận **Vào rạp** (chặn quét trùng lần 2).
 
 #### Quản trị viên (`ADMIN`)
 
-1. Đăng nhập bằng `admin@cinema.test` / `123456`.
-2. Xem doanh thu và đơn vé tại **Dashboard**; dùng các tab quản lý để thêm/sửa phim, rạp & phòng chiếu, lịch chiếu, banner sự kiện, đơn vé và phân quyền tài khoản.
+1. Đăng nhập bằng `admin@cinema.test` / `123456` → ứng dụng tự chuyển thẳng vào khu quản trị với **5 tab**: **Phim · Lịch chiếu · Doanh thu · Đơn vé · Thêm**.
+2. Xem thống kê **Doanh thu** (KPI & biểu đồ tỷ trọng theo _Ngày / Tháng / Phim / Chi nhánh_) và tra cứu **Đơn vé** đã thanh toán với bộ lọc đa chiều (Tỉnh/Thành, Phường/Xã, Chi nhánh, Phim, Kỳ thời gian).
+3. Quản lý **Lịch chiếu** toàn hệ thống, thêm/sửa **Phim** (dropdown thể loại, đạo diễn, diễn viên, poster/trailer), **Chi nhánh & Phòng chiếu** (dropdown địa chỉ Việt Nam, phòng chuẩn 8×8), **Banner 16:9** và **Phân quyền tài khoản**.

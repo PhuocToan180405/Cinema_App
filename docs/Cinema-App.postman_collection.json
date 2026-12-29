@@ -1019,7 +1019,7 @@
       "description": "Yêu cầu tài khoản ADMIN (ví dụ admin@cinema.test).",
       "item": [
         {
-          "name": "Thống kê đơn & doanh thu",
+          "name": "Thống kê doanh thu đa chiều",
           "request": {
             "method": "GET",
             "header": [],
@@ -1033,6 +1033,38 @@
                 "v1",
                 "admin",
                 "order-stats"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "",
+                  "description": "Lọc theo Tỉnh/Thành phố (VD: Đà Nẵng)",
+                  "disabled": true
+                },
+                {
+                  "key": "ward",
+                  "value": "",
+                  "description": "Lọc theo Phường/Xã",
+                  "disabled": true
+                },
+                {
+                  "key": "cinemaId",
+                  "value": "",
+                  "description": "Lọc theo ID chi nhánh",
+                  "disabled": true
+                },
+                {
+                  "key": "movieId",
+                  "value": "",
+                  "description": "Lọc theo ID phim",
+                  "disabled": true
+                },
+                {
+                  "key": "period",
+                  "value": "all",
+                  "description": "all | today | 7d | this_month | last_month",
+                  "disabled": true
+                }
               ]
             }
           },
@@ -1145,7 +1177,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Phim mới\",\n  \"description\": \"Mô tả ngắn về bộ phim mới.\",\n  \"genre\": \"Phiêu lưu\",\n  \"durationMinutes\": 120,\n  \"ageRating\": \"T13\",\n  \"posterPath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"trailerUrl\": \"https://www.youtube.com/watch?v=eRsGyueVLvQ\",\n  \"status\": \"SHOWING\",\n  \"tagline\": \"TAGLINE\",\n  \"displayOrder\": 100\n}",
+              "raw": "{\n  \"title\": \"Avatar: Dòng Chảy Của Nước\",\n  \"description\": \"Jake Sully và Neytiri bảo vệ gia đình giữa đại dương kỳ vĩ Pandora.\",\n  \"genre\": \"Khoa học viễn tưởng · Phiêu lưu\",\n  \"director\": \"James Cameron\",\n  \"cast\": \"Sam Worthington, Zoe Saldaña, Sigourney Weaver, Kate Winslet\",\n  \"durationMinutes\": 192,\n  \"ageRating\": \"T13\",\n  \"posterPath\": \"https://image.tmdb.org/t/p/w780/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg\",\n  \"trailerUrl\": \"https://www.youtube.com/watch?v=d9MyW72ELq0\",\n  \"status\": \"SHOWING\",\n  \"tagline\": \"TRỞ LẠI HÀNH TINH PANDORA\",\n  \"displayOrder\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1255,7 +1287,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cinema Mới\",\n  \"address\": \"123 Đường ABC, Hải Châu\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"name\": \"Cinema Vincom Đà Nẵng\",\n  \"address\": \"910A Ngô Quyền\",\n  \"ward\": \"Phường An Hải Bắc\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1290,7 +1322,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cinema Mới\",\n  \"address\": \"123 Đường ABC, Hải Châu\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"name\": \"Cinema Vincom Đà Nẵng\",\n  \"address\": \"910A Ngô Quyền\",\n  \"ward\": \"Phường An Hải Bắc\",\n  \"city\": \"Đà Nẵng\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1432,9 +1464,27 @@
               ],
               "query": [
                 {
+                  "key": "city",
+                  "value": "",
+                  "description": "Lọc theo Tỉnh/Thành phố",
+                  "disabled": true
+                },
+                {
+                  "key": "ward",
+                  "value": "",
+                  "description": "Lọc theo Phường/Xã",
+                  "disabled": true
+                },
+                {
                   "key": "cinemaId",
                   "value": "",
-                  "description": "",
+                  "description": "Lọc theo ID chi nhánh",
+                  "disabled": true
+                },
+                {
+                  "key": "movieId",
+                  "value": "",
+                  "description": "Lọc theo ID phim",
                   "disabled": true
                 },
                 {
@@ -1582,7 +1632,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Ưu đãi mới\",\n  \"description\": \"Mô tả ưu đãi.\",\n  \"imagePath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"imagePath\": \"banner-thu4-vuive.jpg\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1617,7 +1667,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Ưu đãi mới\",\n  \"description\": \"Mô tả ưu đãi.\",\n  \"imagePath\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"imagePath\": \"banner-thu4-vuive.jpg\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1649,7 +1699,7 @@
           "response": []
         },
         {
-          "name": "Danh sách đơn vé",
+          "name": "Danh sách đơn vé đã thanh toán",
           "request": {
             "method": "GET",
             "header": [],
@@ -1668,13 +1718,37 @@
                 {
                   "key": "q",
                   "value": "",
-                  "description": "",
+                  "description": "Tìm mã đơn, tên hoặc email khách",
                   "disabled": true
                 },
                 {
-                  "key": "status",
+                  "key": "city",
                   "value": "",
-                  "description": "CONFIRMED | PENDING_PAYMENT | ...",
+                  "description": "Lọc theo Tỉnh/Thành phố",
+                  "disabled": true
+                },
+                {
+                  "key": "ward",
+                  "value": "",
+                  "description": "Lọc theo Phường/Xã",
+                  "disabled": true
+                },
+                {
+                  "key": "cinemaId",
+                  "value": "",
+                  "description": "Lọc theo ID chi nhánh",
+                  "disabled": true
+                },
+                {
+                  "key": "movieId",
+                  "value": "",
+                  "description": "Lọc theo ID phim",
+                  "disabled": true
+                },
+                {
+                  "key": "period",
+                  "value": "all",
+                  "description": "all | today | 7d | this_month | last_month",
                   "disabled": true
                 }
               ]
