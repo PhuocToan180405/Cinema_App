@@ -60,7 +60,7 @@ export default function AdminScheduleScreen() {
   );
 
   const roomOptions = useMemo(
-    () => ['Tất cả', ...new Set(dayShowtimes.map((item) => item.auditoriumName))].sort(),
+    () => ['Tất cả', ...[...new Set(dayShowtimes.map((item) => item.auditoriumName))].sort()],
     [dayShowtimes],
   );
   const activeRoom = roomOptions.includes(selectedRoom) ? selectedRoom : 'Tất cả';
