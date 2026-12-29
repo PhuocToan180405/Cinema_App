@@ -20,10 +20,7 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
     const searchKeyword = String(req.query.q || '').trim();
     const whereCondition = searchKeyword
       ? {
-          OR: [
-            { title: { contains: searchKeyword } },
-            { genre: { contains: searchKeyword } },
-          ],
+          OR: [{ title: { contains: searchKeyword } }, { genre: { contains: searchKeyword } }],
         }
       : {};
 
@@ -51,6 +48,8 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
         title: input.title,
         description: input.description,
         genre: input.genre,
+        director: input.director,
+        cast: input.cast,
         durationMinutes: input.durationMinutes,
         ageRating: input.ageRating,
         posterPath: input.posterPath,
@@ -75,6 +74,8 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
       title: existing.title,
       description: existing.description,
       genre: existing.genre,
+      director: existing.director,
+      cast: existing.cast,
       durationMinutes: existing.durationMinutes,
       ageRating: existing.ageRating,
       posterPath: existing.posterPath,
@@ -91,6 +92,8 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
         title: mergedInput.title,
         description: mergedInput.description,
         genre: mergedInput.genre,
+        director: mergedInput.director,
+        cast: mergedInput.cast,
         durationMinutes: mergedInput.durationMinutes,
         ageRating: mergedInput.ageRating,
         posterPath: mergedInput.posterPath,

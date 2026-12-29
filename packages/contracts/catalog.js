@@ -4,6 +4,8 @@ export const movieSchema = z.object({
   title: z.string().trim().min(1, 'Vui lòng nhập tên phim.').max(100),
   description: z.string().trim().min(5, 'Mô tả phim quá ngắn.').max(2000),
   genre: z.string().trim().min(1, 'Vui lòng nhập thể loại.').max(60),
+  director: z.string().trim().max(150).default(''),
+  cast: z.string().trim().max(400).default(''),
   durationMinutes: z.coerce.number().int().min(30, 'Thời lượng từ 30 đến 300 phút.').max(300),
   ageRating: z.enum(['P', 'K', 'T13', 'T16', 'T18']),
   posterPath: z.string().trim().min(1, 'Vui lòng chọn poster phim.').max(1000),
@@ -34,7 +36,12 @@ export const showtimeSchema = z.object({
   startsAt: z.string().min(1, 'Vui lòng chọn ngày giờ chiếu.'),
   format: z.enum(['2D · Phụ đề', '2D · Lồng tiếng', '3D · Phụ đề', '3D · Lồng tiếng']),
   price: z.coerce.number().int().min(1000, 'Giá vé không hợp lệ.').max(2000000),
-  couplePrice: z.coerce.number().int().min(1000, 'Giá ghế đôi không hợp lệ.').max(4000000).optional(),
+  couplePrice: z.coerce
+    .number()
+    .int()
+    .min(1000, 'Giá ghế đôi không hợp lệ.')
+    .max(4000000)
+    .optional(),
   status: z.enum(['ON_SALE', 'STOPPED', 'CANCELLED']).default('ON_SALE'),
 });
 

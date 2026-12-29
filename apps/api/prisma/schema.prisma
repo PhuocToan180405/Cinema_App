@@ -81,6 +81,8 @@ model Movie {
   title           String     @db.VarChar(200)
   description     String     @db.Text
   genre           String     @db.VarChar(100)
+  director        String     @default("") @db.VarChar(150)
+  cast            String     @default("") @db.VarChar(400)
   durationMinutes Int        @map("duration_minutes")
   ageRating       String     @map("age_rating") @db.VarChar(10)
   posterPath      String     @map("poster_path") @db.VarChar(500)

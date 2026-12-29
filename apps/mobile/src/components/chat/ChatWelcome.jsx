@@ -5,10 +5,10 @@ import { AppText } from '../common/AppText';
 import { AppIcon } from '../common/AppIcon';
 
 const QUICK_PROMPTS = [
-  { icon: 'moon', text: 'Tối nay có phim nào hay cho 2 người?' },
-  { icon: 'people', text: 'Gợi ý một bộ phim cho cả gia đình' },
-  { icon: 'star', text: 'Phim phiêu lưu hoặc bí ẩn đang chiếu?' },
-  { icon: 'clock', text: 'Có suất chiếu nào buổi tối không?' },
+  { icon: 'moon', text: 'Hẹn hò 2 người tối nay nên xem phim gì, có ghế đôi không?' },
+  { icon: 'people', text: 'Gợi ý phim cho gia đình có trẻ nhỏ xem cuối tuần' },
+  { icon: 'star', text: 'Có phim nào của đạo diễn Christopher Nolan hoặc diễn viên nổi tiếng?' },
+  { icon: 'clock', text: 'Rạp đang có ưu đãi gì và giá vé bao nhiêu?' },
 ];
 
 // Màn hình chào khi chưa có tin nhắn và 4 câu hỏi gợi ý nhanh
@@ -22,9 +22,7 @@ export function ChatWelcome({ onSelectPrompt }) {
 
         <AppText style={styles.heading}>
           Hôm nay bạn muốn{'\n'}
-          <AppText style={[styles.heading, { color: colors.amber }]}>
-            xem bộ phim nào?
-          </AppText>
+          <AppText style={[styles.heading, { color: colors.amber }]}>xem bộ phim nào?</AppText>
         </AppText>
 
         <AppText style={styles.subtitle}>

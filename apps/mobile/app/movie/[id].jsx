@@ -105,6 +105,23 @@ export default function MovieDetailScreen() {
                 {movie.description}
               </AppText>
 
+              {(Boolean(movie.director) || Boolean(movie.cast)) && (
+                <View style={styles.creditsBox}>
+                  {Boolean(movie.director) && (
+                    <View style={styles.creditRow}>
+                      <AppText style={styles.creditLabel}>Đạo diễn</AppText>
+                      <AppText style={styles.creditValue}>{movie.director}</AppText>
+                    </View>
+                  )}
+                  {Boolean(movie.cast) && (
+                    <View style={styles.creditRow}>
+                      <AppText style={styles.creditLabel}>Diễn viên</AppText>
+                      <AppText style={styles.creditValue}>{movie.cast}</AppText>
+                    </View>
+                  )}
+                </View>
+              )}
+
               <View style={commonStyles.divider} />
 
               <View
@@ -251,6 +268,31 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 5,
     paddingHorizontal: 8,
+  },
+  creditsBox: {
+    marginTop: 14,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: '#11151c',
+    gap: 8,
+  },
+  creditRow: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+  },
+  creditLabel: {
+    width: 74,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  creditValue: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.text,
+    lineHeight: 19,
   },
   cinemaBox: {
     borderWidth: 1,

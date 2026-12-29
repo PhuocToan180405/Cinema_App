@@ -29,6 +29,8 @@ function MovieEditor({ existingMovie }) {
   );
   const [ageRating, setAgeRating] = useState(existingMovie?.ageRating || 'P');
   const [genre, setGenre] = useState(existingMovie?.genre || 'Phiêu lưu');
+  const [director, setDirector] = useState(existingMovie?.director || '');
+  const [cast, setCast] = useState(existingMovie?.cast || '');
   const [description, setDescription] = useState(existingMovie?.description || '');
   const [posterPath, setPosterPath] = useState(existingMovie?.posterPath || '');
   const [trailerUrl, setTrailerUrl] = useState(existingMovie?.trailerUrl || '');
@@ -71,6 +73,8 @@ function MovieEditor({ existingMovie }) {
         durationMinutes: Number(durationMinutes),
         ageRating,
         genre,
+        director,
+        cast,
         description,
         posterPath,
         trailerUrl: trailerUrl.trim() || null,
@@ -84,7 +88,12 @@ function MovieEditor({ existingMovie }) {
 
   return (
     <>
-      <FormInput label="Tên phim" value={title} onChangeText={setTitle} placeholder="Nhập tên phim" />
+      <FormInput
+        label="Tên phim"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Nhập tên phim"
+      />
 
       <FormRow>
         <FormInput
@@ -104,6 +113,18 @@ function MovieEditor({ existingMovie }) {
       </FormRow>
 
       <FormInput label="Thể loại" value={genre} onChangeText={setGenre} />
+      <FormInput
+        label="Đạo diễn"
+        value={director}
+        onChangeText={setDirector}
+        placeholder="VD: Nguyễn Quang Dũng"
+      />
+      <FormInput
+        label="Diễn viên"
+        value={cast}
+        onChangeText={setCast}
+        placeholder="VD: Tuấn Trần, Phương Anh Đào, ..."
+      />
       <FormInput
         label="Mô tả nội dung"
         multiline
@@ -191,7 +212,9 @@ export default function MovieFormScreen() {
       ) : movieQuery.error ? (
         <MessageBox error>{movieQuery.error}</MessageBox>
       ) : (
-        (!id || movieQuery.data) && <MovieEditor key={id || 'new'} existingMovie={movieQuery.data} />
+        (!id || movieQuery.data) && (
+          <MovieEditor key={id || 'new'} existingMovie={movieQuery.data} />
+        )
       )}
     </AdminFormScreen>
   );
