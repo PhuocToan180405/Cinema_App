@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../../src/context/AuthContext';
@@ -7,7 +7,6 @@ import { useSeatMap } from '../../src/hooks/useSeatMap';
 import { colors } from '../../src/theme/colors';
 import { formatDate, formatMoney, formatTime } from '../../src/utils/format';
 import { AppText } from '../../src/components/common/AppText';
-import { AppIcon } from '../../src/components/common/AppIcon';
 import { AppButton } from '../../src/components/common/AppButton';
 import { Header, LoadingView, MessageBox, Screen } from '../../src/components/common/ScreenLayout';
 import { BottomSheet } from '../../src/components/common/BottomSheet';
@@ -58,7 +57,9 @@ export default function SeatSelectionScreen() {
   function toggleSeat(seat) {
     const isSelected = selectedSeats.some((item) => item.id === seat.id);
     if (isSelected) {
-      setSelectedSeatIds(selectedSeats.filter((item) => item.id !== seat.id).map((item) => item.id));
+      setSelectedSeatIds(
+        selectedSeats.filter((item) => item.id !== seat.id).map((item) => item.id),
+      );
       return;
     }
 
@@ -68,38 +69,6 @@ export default function SeatSelectionScreen() {
     }
 
     setSelectedSeatIds([...selectedSeats.map((item) => item.id), seat.id]);
-  }
-
-  // Gợi ý nhanh 2 ghế gần giữa phòng
-  function handleQuickPickPair() {
-    const rowLabels = [...new Set(seats.map((seat) => seat.row))];
-    const standardSeats = seats.filter((seat) => seat.type !== 'COUPLE');
-    const columnCount = Math.max(1, ...standardSeats.map((seat) => seat.number));
-    const middleAisle = Math.floor(columnCount / 2);
-
-    const pairs = [];
-    for (const seat of standardSeats) {
-      const nextSeat = standardSeats.find(
-        (item) => item.row === seat.row && item.number === seat.number + 1,
-      );
-      if (seat.status === 'AVAILABLE' && nextSeat?.status === 'AVAILABLE' && seat.number !== middleAisle) {
-        pairs.push([seat, nextSeat]);
-      }
-    }
-
-    if (pairs.length === 0) {
-      setNotice('Không còn 2 ghế liền nhau còn trống.');
-      return;
-    }
-
-    const middleRowIndex = (rowLabels.length - 1) / 2;
-    pairs.sort((pairA, pairB) => {
-      const rowDiffA = Math.abs(rowLabels.indexOf(pairA[0].row) - middleRowIndex);
-      const rowDiffB = Math.abs(rowLabels.indexOf(pairB[0].row) - middleRowIndex);
-      return rowDiffA - rowDiffB;
-    });
-
-    setSelectedSeatIds([pairs[0][0].id, pairs[0][1].id]);
   }
 
   // Giữ ghế và chuyển sang bước xác nhận thanh toán
@@ -177,18 +146,7 @@ export default function SeatSelectionScreen() {
               />
             )}
 
-            <SeatGrid
-              seats={seats}
-              selectedSeats={selectedSeats}
-              onToggleSeat={toggleSeat}
-            />
-
-            <Pressable onPress={handleQuickPickPair} style={styles.quickPickButton}>
-              <AppIcon name="spark" size={16} color={colors.amber} />
-              <AppText style={{ fontSize: 12, color: colors.amber }}>
-                Chọn nhanh 2 ghế giữa phòng
-              </AppText>
-            </Pressable>
+            <SeatGrid seats={seats} selectedSeats={selectedSeats} onToggleSeat={toggleSeat} />
           </>
         )}
       </ScrollView>
@@ -244,18 +202,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     alignItems: 'center',
-  },
-  quickPickButton: {
-    width: '100%',
-    minHeight: 44,
-    borderWidth: 1,
-    borderColor: '#51412c',
-    borderRadius: 9,
-    padding: 11,
-    backgroundColor: '#201c16',
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
