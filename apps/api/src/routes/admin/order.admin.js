@@ -5,7 +5,19 @@ import { expireOverdueOrders } from '../../services/bookingService.js';
 
 const uuidSchema = z.string().uuid('Mã đơn hàng không hợp lệ.');
 
-// Thống kê doanh thu và tra cứu danh sách đơn vé
+// Chuyển mốc thời gian sang khóa ngày (YYYY-MM-DD) và tháng (YYYY-MM) theo giờ Việt Nam
+function toVnParts(dateValue) {
+  const vnDate = new Date(new Date(dateValue).getTime() + 7 * 60 * 60 * 1000);
+  const iso = vnDate.toISOString();
+  return {
+    dayKey: iso.slice(0, 10),
+    dayLabel: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`,
+    monthKey: iso.slice(0, 7),
+    monthLabel: `${iso.slice(5, 7)}/${iso.slice(0, 4)}`,
+  };
+}
+
+// Thống kê doanh thu (tổng, theo ngày, theo tháng, theo phim) và tra cứu danh sách đơn vé
 export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   const router = Router();
 
@@ -13,20 +25,109 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
     const activeStatuses = ['CONFIRMED', 'PENDING_PAYMENT'];
-    const [totalOrders, confirmedOrders, revenueAggregate] = await Promise.all([
+    const [totalOrders, confirmedOrders] = await Promise.all([
       prisma.order.count({ where: { status: { in: activeStatuses } } }),
-      prisma.order.count({ where: { status: 'CONFIRMED' } }),
-      prisma.order.aggregate({
+      prisma.order.findMany({
         where: { status: 'CONFIRMED' },
-        _sum: { total: true },
+        select: {
+          id: true,
+          total: true,
+          createdAt: true,
+          snapshot: true,
+          showtime: {
+            select: {
+              movieId: true,
+              movie: { select: { title: true } },
+            },
+          },
+          _count: { select: { tickets: true } },
+        },
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
+
+    const todayParts = toVnParts(new Date());
+    let received = 0;
+    let todayRevenue = 0;
+    let todayOrders = 0;
+    let monthRevenue = 0;
+    let monthOrders = 0;
+
+    const dayMap = new Map();
+    const monthMap = new Map();
+    const movieMap = new Map();
+
+    for (const order of confirmedOrders) {
+      const amount = order.total || 0;
+      const ticketCount = order._count.tickets || 0;
+      const parts = toVnParts(order.createdAt);
+
+      received += amount;
+      if (parts.dayKey === todayParts.dayKey) {
+        todayRevenue += amount;
+        todayOrders += 1;
+      }
+      if (parts.monthKey === todayParts.monthKey) {
+        monthRevenue += amount;
+        monthOrders += 1;
+      }
+
+      const dayEntry = dayMap.get(parts.dayKey) || {
+        key: parts.dayKey,
+        label: parts.dayLabel,
+        revenue: 0,
+        orders: 0,
+        tickets: 0,
+      };
+      dayEntry.revenue += amount;
+      dayEntry.orders += 1;
+      dayEntry.tickets += ticketCount;
+      dayMap.set(parts.dayKey, dayEntry);
+
+      const monthEntry = monthMap.get(parts.monthKey) || {
+        key: parts.monthKey,
+        label: 'Tháng ' + parts.monthLabel,
+        revenue: 0,
+        orders: 0,
+        tickets: 0,
+      };
+      monthEntry.revenue += amount;
+      monthEntry.orders += 1;
+      monthEntry.tickets += ticketCount;
+      monthMap.set(parts.monthKey, monthEntry);
+
+      const movieId = order.showtime?.movieId || 'unknown';
+      const movieTitle =
+        order.showtime?.movie?.title || order.snapshot?.title || 'Phim không xác định';
+      const movieEntry = movieMap.get(movieId) || {
+        key: movieId,
+        label: movieTitle,
+        revenue: 0,
+        orders: 0,
+        tickets: 0,
+      };
+      movieEntry.revenue += amount;
+      movieEntry.orders += 1;
+      movieEntry.tickets += ticketCount;
+      movieMap.set(movieId, movieEntry);
+    }
+
+    const byDay = [...dayMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 7);
+    const byMonth = [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 6);
+    const byMovie = [...movieMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8);
 
     res.json({
       data: {
         orders: totalOrders,
-        confirmed: confirmedOrders,
-        received: revenueAggregate._sum.total || 0,
+        confirmed: confirmedOrders.length,
+        received,
+        todayRevenue,
+        todayOrders,
+        monthRevenue,
+        monthOrders,
+        byDay,
+        byMonth,
+        byMovie,
       },
     });
   });
