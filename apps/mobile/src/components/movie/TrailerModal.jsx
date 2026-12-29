@@ -27,35 +27,6 @@ function extractYouTubeId(url) {
   return match ? match[1] : null;
 }
 
-// Tạo trang HTML nhúng YouTube với Referer chuẩn để tránh lỗi 153 trên WebView di động
-function buildYouTubePlayerHtml(videoId) {
-  return `<!doctype html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-  <style>
-    html, body, iframe {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #000;
-      border: 0;
-      overflow: hidden;
-    }
-  </style>
-</head>
-<body>
-  <iframe
-    src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1"
-    referrerpolicy="strict-origin-when-cross-origin"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-    allowfullscreen
-  ></iframe>
-</body>
-</html>`;
-}
-
 export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -67,7 +38,7 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
     ? `https://www.youtube.com/watch?v=${videoId}`
     : movie?.trailerUrl;
   const youtubeEmbedUrl = videoId
-    ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`
+    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`
     : null;
 
   function handleOpenYoutube() {
@@ -123,6 +94,39 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
               allowFullScreen
             />
           </div>
+        ) : visible && videoId && NativeWebView ? (
+          <View
+            style={{
+              width: nativeWidth,
+              height: nativeHeight,
+              backgroundColor: '#000000',
+              overflow: 'hidden',
+              borderRadius: 12,
+            }}
+          >
+            <NativeWebView
+              key={videoId}
+              source={{
+                uri: youtubeEmbedUrl,
+                headers: { Referer: 'https://www.youtube.com/' },
+              }}
+              style={{ width: nativeWidth, height: nativeHeight, backgroundColor: '#000000' }}
+              allowsFullscreenVideo
+              allowsInlineMediaPlayback
+              mediaPlaybackRequiresUserAction={false}
+              javaScriptEnabled
+              domStorageEnabled
+              thirdPartyCookiesEnabled
+              mixedContentMode="always"
+              setSupportMultipleWindows={false}
+              startInLoadingState
+              renderLoading={() => (
+                <View style={styles.loadingOverlay}>
+                  <ActivityIndicator color={colors.amber} size="large" />
+                </View>
+              )}
+            />
+          </View>
         ) : (
           <View
             style={{
@@ -135,41 +139,15 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
               borderRadius: 12,
             }}
           >
-            {visible && videoId && NativeWebView ? (
-              <NativeWebView
-                source={{
-                  html: buildYouTubePlayerHtml(videoId),
-                  baseUrl: 'https://www.youtube-nocookie.com',
-                }}
-                style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }]}
-                allowsFullscreenVideo
-                allowsInlineMediaPlayback
-                mediaPlaybackRequiresUserAction={false}
-                javaScriptEnabled
-                domStorageEnabled
-                originWhitelist={['*']}
-                startInLoadingState
-                renderLoading={() => (
-                  <View style={styles.loadingOverlay}>
-                    <ActivityIndicator color={colors.amber} size="large" />
-                  </View>
-                )}
-              />
-            ) : (
-              <>
-                {movie && (
-                  <MoviePoster movie={movie} variant="hero" style={StyleSheet.absoluteFill} />
-                )}
-                <View style={{ gap: 14, alignItems: 'center' }}>
-                  <View style={styles.playCircle}>
-                    <AppIcon name="play" size={24} color={colors.amber} />
-                  </View>
-                  <AppText style={{ fontSize: 12, color: '#fff5e3' }}>
-                    Phim này chưa có link trailer YouTube.
-                  </AppText>
-                </View>
-              </>
-            )}
+            {movie && <MoviePoster movie={movie} variant="hero" style={StyleSheet.absoluteFill} />}
+            <View style={{ gap: 14, alignItems: 'center' }}>
+              <View style={styles.playCircle}>
+                <AppIcon name="play" size={24} color={colors.amber} />
+              </View>
+              <AppText style={{ fontSize: 12, color: '#fff5e3' }}>
+                Phim này chưa có link trailer YouTube.
+              </AppText>
+            </View>
           </View>
         )}
 

@@ -19,7 +19,11 @@ export function MoviePoster({ movie, variant = 'poster', style }) {
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0.2" stopColor={colors.background} stopOpacity="0.1" />
+              <Stop
+                offset={variant === 'detail' ? '0.52' : '0.25'}
+                stopColor={colors.background}
+                stopOpacity={variant === 'detail' ? '0' : '0.12'}
+              />
               <Stop offset="1" stopColor={colors.background} stopOpacity="0.92" />
             </LinearGradient>
           </Defs>

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { useFetch } from '../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../src/theme/colors';
 import { formatDate, formatMoney, formatTime, getDayKey } from '../../src/utils/format';
 import { AppText } from '../../src/components/common/AppText';
 import { AppIcon } from '../../src/components/common/AppIcon';
-import { AppButton } from '../../src/components/common/AppButton';
-import { Header, LoadingView, MessageBox, Screen } from '../../src/components/common/ScreenLayout';
+import { LoadingView, MessageBox } from '../../src/components/common/ScreenLayout';
 import { DockBar } from '../../src/components/common/DockBar';
 import { MoviePoster } from '../../src/components/movie/MoviePoster';
 import { DateStrip } from '../../src/components/movie/DateStrip';
@@ -17,6 +17,7 @@ import { TrailerModal } from '../../src/components/movie/TrailerModal';
 export default function MovieDetailScreen() {
   const { id, showtimeId, date: initialDate } = useLocalSearchParams();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const movieQuery = useFetch('/movies/' + id);
@@ -88,16 +89,20 @@ export default function MovieDetailScreen() {
   }
 
   return (
-    <Screen>
-      <Header
-        title="Chi tiết phim"
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      />
+    <View style={commonStyles.screen}>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        style={[styles.floatingBack, { top: Math.max(16, insets.top + 8) }]}
+      >
+        <AppIcon name="back" size={20} />
+      </Pressable>
 
       {movieQuery.loading ? (
-        <LoadingView />
+        <View style={{ flex: 1, paddingTop: insets.top + 60 }}>
+          <LoadingView />
+        </View>
       ) : movieQuery.error ? (
-        <View style={{ padding: 20 }}>
+        <View style={{ padding: 20, paddingTop: insets.top + 68 }}>
           <MessageBox error>{movieQuery.error}</MessageBox>
         </View>
       ) : movie ? (
@@ -106,7 +111,7 @@ export default function MovieDetailScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 22 }}
           >
-            <View style={{ height: 230, overflow: 'hidden' }}>
+            <View style={{ height: 295 + insets.top * 0.4, overflow: 'hidden' }}>
               <MoviePoster movie={movie} variant="detail" style={StyleSheet.absoluteFill} />
               <AppText
                 numberOfLines={2}
@@ -343,11 +348,24 @@ export default function MovieDetailScreen() {
           <TrailerModal movie={movie} visible={showTrailer} onClose={() => setShowTrailer(false)} />
         </>
       ) : null}
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  floatingBack: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#0b0d12a8',
+    borderWidth: 1,
+    borderColor: '#ffffff24',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heroTitle: {
     position: 'absolute',
     left: 20,
