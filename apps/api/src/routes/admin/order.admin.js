@@ -27,15 +27,40 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
     const city = String(req.query.city || '').trim();
     const ward = String(req.query.ward || '').trim();
     const cinemaId = String(req.query.cinemaId || '').trim();
+    const movieIdFilter = String(req.query.movieId || '').trim();
+    const period = String(req.query.period || 'all').trim();
 
-    const where = { status: 'CONFIRMED' };
+    const baseWhere = { status: 'CONFIRMED' };
     if (cinemaId) {
-      where.cinemaId = cinemaId;
+      baseWhere.cinemaId = cinemaId;
     } else if (city || ward) {
-      where.cinema = {
+      baseWhere.cinema = {
         ...(city ? { city } : {}),
         ...(ward ? { ward } : {}),
       };
+    }
+    if (movieIdFilter) {
+      baseWhere.showtime = { movieId: movieIdFilter };
+    }
+
+    // Xác định khung thời gian lọc theo giờ Việt Nam (+07:00)
+    const todayParts = toVnParts(new Date());
+    const [curYear, curMonth] = todayParts.monthKey.split('-').map(Number);
+    const startOfToday = new Date(`${todayParts.dayKey}T00:00:00+07:00`);
+    const startOfThisMonth = new Date(`${todayParts.monthKey}-01T00:00:00+07:00`);
+    const prevYear = curMonth === 1 ? curYear - 1 : curYear;
+    const prevMonth = String(curMonth === 1 ? 12 : curMonth - 1).padStart(2, '0');
+    const startOfLastMonth = new Date(`${prevYear}-${prevMonth}-01T00:00:00+07:00`);
+
+    const where = { ...baseWhere };
+    if (period === 'today') {
+      where.createdAt = { gte: startOfToday };
+    } else if (period === '7d') {
+      where.createdAt = { gte: new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000) };
+    } else if (period === 'this_month') {
+      where.createdAt = { gte: startOfThisMonth };
+    } else if (period === 'last_month') {
+      where.createdAt = { gte: startOfLastMonth, lt: startOfThisMonth };
     }
 
     const confirmedOrders = await prisma.order.findMany({
@@ -58,7 +83,6 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const todayParts = toVnParts(new Date());
     let received = 0;
     let totalTickets = 0;
     let todayRevenue = 0;
@@ -111,11 +135,11 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       monthEntry.tickets += ticketCount;
       monthMap.set(parts.monthKey, monthEntry);
 
-      const movieId = order.showtime?.movieId || 'unknown';
+      const mId = order.showtime?.movieId || 'unknown';
       const movieTitle =
         order.showtime?.movie?.title || order.snapshot?.title || 'Phim không xác định';
-      const movieEntry = movieMap.get(movieId) || {
-        key: movieId,
+      const movieEntry = movieMap.get(mId) || {
+        key: mId,
         label: movieTitle,
         revenue: 0,
         orders: 0,
@@ -124,7 +148,7 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       movieEntry.revenue += amount;
       movieEntry.orders += 1;
       movieEntry.tickets += ticketCount;
-      movieMap.set(movieId, movieEntry);
+      movieMap.set(mId, movieEntry);
 
       const cId = order.cinema?.id || order.cinemaId || 'unknown';
       const cLabel = order.cinema
@@ -143,10 +167,24 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       cinemaMap.set(cId, cinemaEntry);
     }
 
-    const byDay = [...dayMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 7);
-    const byMonth = [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 6);
-    const byMovie = [...movieMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8);
-    const byCinema = [...cinemaMap.values()].sort((a, b) => b.revenue - a.revenue);
+    const withShare = (rows) =>
+      rows.map((row) => ({
+        ...row,
+        sharePercent: received > 0 ? Math.round((row.revenue / received) * 100) : 0,
+      }));
+
+    const byDay = withShare(
+      [...dayMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 14),
+    );
+    const byMonth = withShare(
+      [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 12),
+    );
+    const byMovie = withShare([...movieMap.values()].sort((a, b) => b.revenue - a.revenue));
+    const byCinema = withShare([...cinemaMap.values()].sort((a, b) => b.revenue - a.revenue));
+
+    const avgTicketPrice = totalTickets > 0 ? Math.round(received / totalTickets) : 0;
+    const avgOrderValue =
+      confirmedOrders.length > 0 ? Math.round(received / confirmedOrders.length) : 0;
 
     res.json({
       data: {
@@ -154,6 +192,8 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
         confirmed: confirmedOrders.length,
         totalTickets,
         received,
+        avgTicketPrice,
+        avgOrderValue,
         todayRevenue,
         todayOrders,
         monthRevenue,
@@ -169,11 +209,52 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   router.get('/admin/orders', async (req, res) => {
     await expireOverdueOrders(prisma, notifySeatsChanged);
     const searchKeyword = String(req.query.q || '').trim();
+    const city = String(req.query.city || '').trim();
+    const ward = String(req.query.ward || '').trim();
+    const cinemaId = String(req.query.cinemaId || '').trim();
+    const movieIdFilter = String(req.query.movieId || '').trim();
+    const period = String(req.query.period || 'all').trim();
 
     // Admin chỉ xem các đơn vé đã thanh toán thành công
     const whereCondition = {
       status: 'CONFIRMED',
     };
+
+    if (cinemaId) {
+      whereCondition.cinemaId = cinemaId;
+    } else if (city || ward) {
+      whereCondition.cinema = {
+        ...(city ? { city } : {}),
+        ...(ward ? { ward } : {}),
+      };
+    }
+
+    if (movieIdFilter) {
+      whereCondition.showtime = { movieId: movieIdFilter };
+    }
+
+    if (period && period !== 'all') {
+      const todayParts = toVnParts(new Date());
+      const [curYear, curMonth] = todayParts.monthKey.split('-').map(Number);
+      const startOfToday = new Date(`${todayParts.dayKey}T00:00:00+07:00`);
+      const startOfThisMonth = new Date(`${todayParts.monthKey}-01T00:00:00+07:00`);
+      const prevYear = curMonth === 1 ? curYear - 1 : curYear;
+      const prevMonth = String(curMonth === 1 ? 12 : curMonth - 1).padStart(2, '0');
+      const startOfLastMonth = new Date(`${prevYear}-${prevMonth}-01T00:00:00+07:00`);
+
+      if (period === 'today') {
+        whereCondition.createdAt = { gte: startOfToday };
+      } else if (period === '7d') {
+        whereCondition.createdAt = {
+          gte: new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000),
+        };
+      } else if (period === 'this_month') {
+        whereCondition.createdAt = { gte: startOfThisMonth };
+      } else if (period === 'last_month') {
+        whereCondition.createdAt = { gte: startOfLastMonth, lt: startOfThisMonth };
+      }
+    }
+
     if (searchKeyword) {
       whereCondition.OR = [
         { code: { contains: searchKeyword } },
@@ -189,7 +270,7 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
         tickets: { orderBy: { label: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 100,
     });
 
     res.json({

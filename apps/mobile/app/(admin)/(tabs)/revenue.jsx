@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useFetch } from '../../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../../src/theme/colors';
 import { formatMoney } from '../../../src/utils/format';
@@ -14,14 +14,26 @@ import {
 import { Chip } from '../../../src/components/common/Chip';
 import { SelectField } from '../../../src/components/admin/SelectField';
 
+const PERIOD_OPTIONS = [
+  { value: 'all', label: 'Toàn thời gian' },
+  { value: 'today', label: 'Hôm nay' },
+  { value: '7d', label: '7 ngày gần đây' },
+  { value: 'this_month', label: 'Tháng này' },
+  { value: 'last_month', label: 'Tháng trước' },
+];
+
 export default function AdminRevenueScreen() {
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [selectedWard, setSelectedWard] = useState('ALL');
   const [selectedCinemaId, setSelectedCinemaId] = useState('ALL');
+  const [selectedMovieId, setSelectedMovieId] = useState('ALL');
+  const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [chartTab, setChartTab] = useState('day'); // 'day' | 'month' | 'movie' | 'cinema'
 
   const cinemasQuery = useFetch('/admin/cinemas', []);
+  const moviesQuery = useFetch('/admin/movies', []);
   const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
+  const movies = useMemo(() => moviesQuery.data || [], [moviesQuery.data]);
 
   // Chỉ hiện các Tỉnh/Thành phố thực sự có chi nhánh
   const availableCities = useMemo(
@@ -60,6 +72,18 @@ export default function AdminRevenueScreen() {
       ? selectedCinemaId
       : 'ALL';
 
+  const activeMovieId =
+    selectedMovieId !== 'ALL' && movies.some((m) => m.id === selectedMovieId)
+      ? selectedMovieId
+      : 'ALL';
+
+  const hasFilters =
+    activeCity !== 'ALL' ||
+    activeWard !== 'ALL' ||
+    activeCinemaId !== 'ALL' ||
+    activeMovieId !== 'ALL' ||
+    selectedPeriod !== 'all';
+
   const statsPath = useMemo(() => {
     const query = [];
     if (activeCinemaId !== 'ALL') {
@@ -68,20 +92,34 @@ export default function AdminRevenueScreen() {
       if (activeCity !== 'ALL') query.push('city=' + encodeURIComponent(activeCity));
       if (activeWard !== 'ALL') query.push('ward=' + encodeURIComponent(activeWard));
     }
+    if (activeMovieId !== 'ALL') {
+      query.push('movieId=' + encodeURIComponent(activeMovieId));
+    }
+    if (selectedPeriod !== 'all') {
+      query.push('period=' + encodeURIComponent(selectedPeriod));
+    }
     return '/admin/order-stats' + (query.length ? '?' + query.join('&') : '');
-  }, [activeCity, activeWard, activeCinemaId]);
+  }, [activeCity, activeWard, activeCinemaId, activeMovieId, selectedPeriod]);
 
   const statsQuery = useFetch(statsPath);
   const stats = statsQuery.data;
 
   const activeCinemaObj = filteredCinemas.find((c) => c.id === activeCinemaId);
-  const scopeSubtitle = activeCinemaObj
-    ? `${activeCinemaObj.name} · ${activeCinemaObj.city}`
-    : activeWard !== 'ALL'
-      ? `${activeWard}${activeCity !== 'ALL' ? ' · ' + activeCity : ''}`
-      : activeCity !== 'ALL'
-        ? `Khu vực ${activeCity}`
-        : 'Toàn hệ thống Cinema';
+  const activeMovieObj = movies.find((m) => m.id === activeMovieId);
+  const periodLabel = PERIOD_OPTIONS.find((p) => p.value === selectedPeriod)?.label || '';
+
+  const scopeParts = [];
+  if (activeCinemaObj) {
+    scopeParts.push(activeCinemaObj.name);
+  } else if (activeWard !== 'ALL') {
+    scopeParts.push(activeWard);
+  } else if (activeCity !== 'ALL') {
+    scopeParts.push(activeCity);
+  } else {
+    scopeParts.push('Toàn hệ thống');
+  }
+  if (activeMovieObj) scopeParts.push(activeMovieObj.title);
+  if (selectedPeriod !== 'all') scopeParts.push(periodLabel);
 
   const breakdownRows =
     chartTab === 'day'
@@ -104,9 +142,76 @@ export default function AdminRevenueScreen() {
     setSelectedCinemaId('ALL');
   }
 
+  function handleResetFilters() {
+    setSelectedCity('ALL');
+    setSelectedWard('ALL');
+    setSelectedCinemaId('ALL');
+    setSelectedMovieId('ALL');
+    setSelectedPeriod('all');
+  }
+
+  const kpiCards =
+    selectedPeriod === 'all'
+      ? [
+          {
+            label: 'Tổng doanh thu',
+            value: stats ? formatMoney(stats.received || 0) : '—',
+            sub: stats ? `${stats.confirmed || 0} đơn thành công` : '',
+          },
+          {
+            label: 'Hôm nay',
+            value: stats ? formatMoney(stats.todayRevenue || 0) : '—',
+            sub: stats ? `${stats.todayOrders || 0} đơn đã thanh toán` : '',
+          },
+          {
+            label: 'Tháng này',
+            value: stats ? formatMoney(stats.monthRevenue || 0) : '—',
+            sub: stats ? `${stats.monthOrders || 0} đơn đã thanh toán` : '',
+          },
+          {
+            label: 'Vé đã bán',
+            value: stats ? `${stats.totalTickets || 0} vé` : '—',
+            sub: stats ? `TB ${formatMoney(stats.avgTicketPrice || 0)} / vé` : '',
+          },
+        ]
+      : [
+          {
+            label: `Doanh thu (${periodLabel})`,
+            value: stats ? formatMoney(stats.received || 0) : '—',
+            sub: stats ? `${stats.confirmed || 0} đơn đã thanh toán` : '',
+          },
+          {
+            label: 'Vé đã bán',
+            value: stats ? `${stats.totalTickets || 0} vé` : '—',
+            sub: `Trong ${periodLabel.toLowerCase()}`,
+          },
+          {
+            label: 'Giá vé trung bình',
+            value: stats ? formatMoney(stats.avgTicketPrice || 0) : '—',
+            sub: 'Bình quân mỗi vé',
+          },
+          {
+            label: 'Giá trị TB / đơn',
+            value: stats ? formatMoney(stats.avgOrderValue || 0) : '—',
+            sub: 'Bình quân mỗi đơn mua',
+          },
+        ];
+
   return (
     <Screen>
-      <Header title="Doanh thu" subtitle={scopeSubtitle} />
+      <Header
+        title="Doanh thu"
+        subtitle={scopeParts.join(' · ')}
+        right={
+          hasFilters ? (
+            <Pressable onPress={handleResetFilters} style={styles.resetBtn}>
+              <AppText style={{ fontSize: 11, color: colors.amber, fontFamily: 'BeVietnamMedium' }}>
+                Đặt lại
+              </AppText>
+            </Pressable>
+          ) : null
+        }
+      />
 
       <Content>
         <View style={styles.filterGrid}>
@@ -132,47 +237,49 @@ export default function AdminRevenueScreen() {
           />
         </View>
 
+        <View style={styles.filterGrid}>
+          <SelectField
+            label="Chi nhánh"
+            value={activeCinemaId}
+            options={[
+              { value: 'ALL', label: 'Tất cả chi nhánh' },
+              ...filteredCinemas.map((c) => ({
+                value: c.id,
+                label: c.name,
+                subtitle: [c.ward, c.city].filter(Boolean).join(', '),
+              })),
+            ]}
+            onChange={setSelectedCinemaId}
+            style={styles.filterCol}
+          />
+          <SelectField
+            label="Bộ phim"
+            value={activeMovieId}
+            options={[
+              { value: 'ALL', label: 'Tất cả phim' },
+              ...movies.map((m) => ({ value: m.id, label: m.title })),
+            ]}
+            onChange={setSelectedMovieId}
+            style={styles.filterCol}
+          />
+        </View>
+
         <SelectField
-          label="Chi nhánh / Rạp chiếu"
-          value={activeCinemaId}
-          options={[
-            { value: 'ALL', label: 'Tất cả chi nhánh' },
-            ...filteredCinemas.map((c) => ({
-              value: c.id,
-              label: activeCity === 'ALL' ? `${c.name} (${c.city})` : c.name,
-            })),
-          ]}
-          onChange={setSelectedCinemaId}
+          label="Kỳ thống kê"
+          value={selectedPeriod}
+          options={PERIOD_OPTIONS}
+          onChange={setSelectedPeriod}
           style={{ marginBottom: 4 }}
         />
 
         {statsQuery.error && <MessageBox error>{statsQuery.error}</MessageBox>}
 
         <View style={styles.kpiGrid}>
-          {[
-            {
-              label: 'Hôm nay',
-              value: stats ? formatMoney(stats.todayRevenue || 0) : '—',
-              sub: stats ? `${stats.todayOrders || 0} đơn đã thanh toán` : '',
-            },
-            {
-              label: 'Tháng này',
-              value: stats ? formatMoney(stats.monthRevenue || 0) : '—',
-              sub: stats ? `${stats.monthOrders || 0} đơn đã thanh toán` : '',
-            },
-            {
-              label: 'Tổng doanh thu',
-              value: stats ? formatMoney(stats.received || 0) : '—',
-              sub: stats ? `${stats.confirmed || 0} đơn thành công` : '',
-            },
-            {
-              label: 'Tổng vé đã bán',
-              value: stats ? String(stats.totalTickets || 0) : '—',
-              sub: stats ? `Trên ${stats.confirmed || 0} đơn đã thanh toán` : '',
-            },
-          ].map((item) => (
+          {kpiCards.map((item) => (
             <View key={item.label} style={styles.kpiCard}>
-              <AppText style={[commonStyles.mutedText, { fontSize: 10 }]}>{item.label}</AppText>
+              <AppText numberOfLines={1} style={[commonStyles.mutedText, { fontSize: 10 }]}>
+                {item.label}
+              </AppText>
               <AppText
                 style={{
                   fontSize: 16,
@@ -194,7 +301,7 @@ export default function AdminRevenueScreen() {
 
         <View style={styles.analyticsCard}>
           <AppText style={{ fontFamily: 'BeVietnamSemi', fontSize: 14 }}>
-            Chi tiết doanh thu
+            Phân tích doanh thu
           </AppText>
 
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 14 }}>
@@ -219,7 +326,7 @@ export default function AdminRevenueScreen() {
             <LoadingView />
           ) : breakdownRows.length === 0 ? (
             <AppText style={commonStyles.mutedText}>
-              Chưa có đơn hàng đã thanh toán cho khu vực / chi nhánh này.
+              Chưa có dữ liệu doanh thu khớp với bộ lọc đang chọn.
             </AppText>
           ) : (
             <View style={{ gap: 12 }}>
@@ -245,6 +352,7 @@ export default function AdminRevenueScreen() {
                         style={{ fontSize: 12, fontFamily: 'BeVietnamSemi', color: colors.amber }}
                       >
                         {formatMoney(row.revenue)}
+                        {row.sharePercent > 0 ? ` (${row.sharePercent}%)` : ''}
                       </AppText>
                     </View>
                     <View style={styles.barTrack}>
@@ -265,6 +373,14 @@ export default function AdminRevenueScreen() {
 }
 
 const styles = StyleSheet.create({
+  resetBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#594329',
+    backgroundColor: '#282117',
+  },
   filterGrid: {
     flexDirection: 'row',
     gap: 10,
