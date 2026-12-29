@@ -212,7 +212,8 @@ export function createAiService(prisma, config) {
       .join('; ');
 
     const eventListText = events
-      .map((e) => `- ${e.title}: ${e.description.slice(0, 95)}`)
+      .filter((e) => e.title || e.description)
+      .map((e) => `- ${e.title || 'Ưu đãi'}: ${String(e.description || '').slice(0, 95)}`)
       .join('\n');
 
     const movieListText = movies

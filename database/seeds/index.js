@@ -1,18 +1,19 @@
+import { copyFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readConfig } from '../../apps/api/src/config.js';
 import { createDatabase } from '../../apps/api/src/database.js';
+import { DEFAULT_UPLOAD_DIR } from '../../apps/api/src/services/uploadService.js';
 import { hashPassword } from '../../apps/api/src/routes/auth.routes.js';
 
 const LEGACY_PLACEHOLDER_SLUGS = ['sand', 'stars', 'forest', 'green', 'ocean'];
+const SEED_BANNERS_DIR = fileURLToPath(new URL('./banners/', import.meta.url));
 
-// Ảnh thật 16:9 chủ đề rạp chiếu phim, bắp nước & khán giả (đã xác minh HTTP 200)
+// 3 ảnh banner thiết kế sẵn 16:9 (tự động chép sang thư mục media khi seed)
 const BANNER_IMAGES = {
-  theaterSeats:
-    'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80',
-  popcornCombo:
-    'https://images.unsplash.com/photo-1585647347384-2593bc35786b?auto=format&fit=crop&w=1200&q=80',
-  blockbusterAudience:
-    'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1200&q=80',
+  theaterSeats: 'banner-thu4-vuive.jpg',
+  popcornCombo: 'banner-ghe-doi-combo.jpg',
+  blockbusterAudience: 'banner-tuan-le-bom-tan.jpg',
 };
 
 // 10 bộ phim thật với poster TMDB chất lượng cao, trailer YouTube chính chủ, đạo diễn & dàn diễn viên thật
@@ -367,7 +368,12 @@ export async function seed(prisma, defaultPassword) {
     }
   }
 
-  // 5. Cập nhật banner sự kiện mẫu với ảnh sắc nét
+  // 5. Chép 3 ảnh banner thiết kế sẵn vào thư mục media và cập nhật banner mẫu
+  const uploadDir = readConfig().MEDIA_UPLOAD_DIR || DEFAULT_UPLOAD_DIR;
+  await mkdir(uploadDir, { recursive: true });
+  for (const fileName of Object.values(BANNER_IMAGES)) {
+    await copyFile(path.join(SEED_BANNERS_DIR, fileName), path.join(uploadDir, fileName));
+  }
   await prisma.cinemaEvent.deleteMany({});
   await prisma.cinemaEvent.createMany({ data: SAMPLE_EVENTS });
 

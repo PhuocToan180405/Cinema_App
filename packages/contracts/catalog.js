@@ -47,8 +47,8 @@ export const showtimeSchema = z.object({
 });
 
 export const eventSchema = z.object({
-  title: z.string().trim().min(3, 'Vui lòng nhập tiêu đề sự kiện.').max(120),
+  title: z.string().trim().max(120).default(''),
   description: z.string().trim().max(1000).default(''),
-  imagePath: z.string().trim().min(1, 'Vui lòng chọn ảnh banner sự kiện.').max(1000),
+  imagePath: z.string().trim().min(1, 'Vui lòng chọn ảnh banner.').max(1000),
   isActive: z.boolean().default(true),
 });
