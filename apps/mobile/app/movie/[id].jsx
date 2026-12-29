@@ -24,12 +24,15 @@ export default function MovieDetailScreen() {
   const cinemasQuery = useFetch('/cinemas', []);
 
   const [selectedDate, setSelectedDate] = useState(initialDate || null);
+  const [selectedCity, setSelectedCity] = useState('Tất cả');
+  const [selectedWard, setSelectedWard] = useState('Tất cả');
   const [selectedShowtimeId, setSelectedShowtimeId] = useState(showtimeId || null);
   const [showTrailer, setShowTrailer] = useState(false);
 
   const movie = movieQuery.data;
   const allShowtimes = showtimesQuery.data || [];
   const cinemas = cinemasQuery.data || [];
+  const cinemaMap = new Map(cinemas.map((c) => [c.id, c]));
 
   const availableDates = [...new Set(allShowtimes.map((item) => getDayKey(item.startsAt)))].sort();
   const activeDate =
@@ -40,11 +43,39 @@ export default function MovieDetailScreen() {
   const dayShowtimes = activeDate
     ? allShowtimes.filter((item) => getDayKey(item.startsAt) === activeDate)
     : [];
-  const selectedShowtime = selectedShowtimeId
-    ? dayShowtimes.find((item) => item.id === selectedShowtimeId)
-    : dayShowtimes[0];
 
-  const cinemaIdsForDay = [...new Set(dayShowtimes.map((item) => item.cinemaId))];
+  const citiesForDay = [
+    'Tất cả',
+    ...new Set(dayShowtimes.map((item) => cinemaMap.get(item.cinemaId)?.city).filter(Boolean)),
+  ];
+  const activeCity = citiesForDay.includes(selectedCity) ? selectedCity : 'Tất cả';
+
+  const wardsForCity =
+    activeCity === 'Tất cả'
+      ? []
+      : [
+          'Tất cả',
+          ...new Set(
+            dayShowtimes
+              .map((item) => cinemaMap.get(item.cinemaId))
+              .filter((c) => c && c.city === activeCity && c.ward)
+              .map((c) => c.ward),
+          ),
+        ];
+  const activeWard = wardsForCity.includes(selectedWard) ? selectedWard : 'Tất cả';
+
+  const filteredShowtimes = dayShowtimes.filter((item) => {
+    const c = cinemaMap.get(item.cinemaId);
+    if (activeCity !== 'Tất cả' && c?.city !== activeCity) return false;
+    if (activeWard !== 'Tất cả' && c?.ward !== activeWard) return false;
+    return true;
+  });
+
+  const selectedShowtime = selectedShowtimeId
+    ? filteredShowtimes.find((item) => item.id === selectedShowtimeId)
+    : filteredShowtimes[0];
+
+  const cinemaIdsForDay = [...new Set(filteredShowtimes.map((item) => item.cinemaId))];
 
   function handleContinueToSeats() {
     if (!selectedShowtime) return;
@@ -152,32 +183,101 @@ export default function MovieDetailScreen() {
                 />
               )}
 
+              {citiesForDay.length > 2 && (
+                <View style={{ gap: 8, marginBottom: 14 }}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 7 }}
+                  >
+                    {citiesForDay.map((city) => {
+                      const isActive = activeCity === city;
+                      return (
+                        <Pressable
+                          key={city}
+                          onPress={() => {
+                            setSelectedCity(city);
+                            setSelectedWard('Tất cả');
+                            setSelectedShowtimeId(null);
+                          }}
+                          style={[styles.filterChip, isActive && styles.filterChipActive]}
+                        >
+                          <AppText
+                            style={[styles.filterChipText, isActive && styles.filterChipTextActive]}
+                          >
+                            {city}
+                          </AppText>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+
+                  {wardsForCity.length > 2 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 6 }}
+                    >
+                      {wardsForCity.map((ward) => {
+                        const isActive = activeWard === ward;
+                        return (
+                          <Pressable
+                            key={ward}
+                            onPress={() => {
+                              setSelectedWard(ward);
+                              setSelectedShowtimeId(null);
+                            }}
+                            style={[styles.wardChip, isActive && styles.wardChipActive]}
+                          >
+                            <AppText
+                              style={[styles.wardChipText, isActive && styles.wardChipTextActive]}
+                            >
+                              {ward === 'Tất cả' ? 'Tất cả phường' : ward}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+                </View>
+              )}
+
               {showtimesQuery.loading && allShowtimes.length === 0 ? (
                 <LoadingView />
-              ) : dayShowtimes.length === 0 ? (
+              ) : filteredShowtimes.length === 0 ? (
                 <MessageBox>Phim này hiện chưa có suất chiếu nào đang mở bán.</MessageBox>
               ) : (
                 cinemaIdsForDay.map((cinemaId) => {
-                  const cinemaShowtimes = dayShowtimes.filter((item) => item.cinemaId === cinemaId);
-                  const cinemaInfo = cinemas.find((item) => item.id === cinemaId);
+                  const cinemaShowtimes = filteredShowtimes.filter(
+                    (item) => item.cinemaId === cinemaId,
+                  );
+                  const cinemaInfo = cinemaMap.get(cinemaId);
+                  const fullAddress = cinemaInfo
+                    ? [cinemaInfo.address, cinemaInfo.ward, cinemaInfo.city]
+                        .filter(Boolean)
+                        .join(', ')
+                    : '';
 
                   return (
                     <View key={cinemaId} style={styles.cinemaBox}>
                       <View style={{ flexDirection: 'row', gap: 9, alignItems: 'center' }}>
                         <AppIcon name="pin" size={17} color={colors.amber} />
-                        <AppText style={{ fontFamily: 'BeVietnamSemi' }}>
+                        <AppText style={{ fontFamily: 'BeVietnamSemi', flex: 1 }}>
                           {cinemaShowtimes[0].cinemaName}
                         </AppText>
+                        {Boolean(cinemaInfo?.city) && (
+                          <AppText style={styles.cinemaCityTag}>{cinemaInfo.city}</AppText>
+                        )}
                       </View>
 
-                      {cinemaInfo && (
+                      {Boolean(fullAddress) && (
                         <AppText
                           style={[
                             commonStyles.mutedText,
                             { marginTop: 4, marginBottom: 12, marginLeft: 26 },
                           ]}
                         >
-                          {cinemaInfo.address}, {cinemaInfo.city}
+                          {fullAddress}
                         </AppText>
                       )}
 
@@ -301,6 +401,53 @@ const styles = StyleSheet.create({
     padding: 15,
     marginBottom: 12,
     backgroundColor: '#11151c',
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#2f3745',
+    backgroundColor: '#151a23',
+  },
+  filterChipActive: {
+    borderColor: colors.amber,
+    backgroundColor: '#35291b',
+  },
+  filterChipText: {
+    fontSize: 11.5,
+    color: colors.muted,
+  },
+  filterChipTextActive: {
+    color: colors.amber,
+    fontFamily: 'BeVietnamSemi',
+  },
+  wardChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#28303d',
+    backgroundColor: '#121720',
+  },
+  wardChipActive: {
+    borderColor: '#b98944',
+    backgroundColor: '#282117',
+  },
+  wardChipText: {
+    fontSize: 10.5,
+    color: colors.muted,
+  },
+  wardChipTextActive: {
+    color: colors.amber,
+  },
+  cinemaCityTag: {
+    fontSize: 10,
+    color: colors.muted,
+    backgroundColor: '#1b2230',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
   },
   timeButton: {
     width: '30.8%',

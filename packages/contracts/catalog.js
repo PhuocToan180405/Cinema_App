@@ -18,6 +18,7 @@ export const movieSchema = z.object({
 export const cinemaSchema = z.object({
   name: z.string().trim().min(2, 'Tên rạp cần ít nhất 2 ký tự.').max(100),
   address: z.string().trim().min(5, 'Vui lòng nhập địa chỉ rạp.').max(200),
+  ward: z.string().trim().max(120).default(''),
   city: z.string().trim().min(2, 'Vui lòng nhập tỉnh/thành.').max(80),
   isActive: z.boolean().default(true),
 });

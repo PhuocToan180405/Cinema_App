@@ -70,6 +70,7 @@ export function createAdminCinemaRoutes(prisma) {
         slug: cinema.slug,
         name: cinema.name,
         address: cinema.address,
+        ward: cinema.ward,
         city: cinema.city,
         isActive: cinema.isActive,
         rooms: cinema._count.auditoriums,
@@ -93,6 +94,7 @@ export function createAdminCinemaRoutes(prisma) {
         slug: 'cinema-' + randomUUID(),
         name: input.name,
         address: input.address,
+        ward: input.ward,
         city: input.city,
         isActive: input.isActive,
       },
@@ -108,6 +110,7 @@ export function createAdminCinemaRoutes(prisma) {
       data: {
         name: input.name,
         address: input.address,
+        ward: input.ward,
         city: input.city,
         isActive: input.isActive,
       },

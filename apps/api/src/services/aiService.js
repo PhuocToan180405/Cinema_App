@@ -100,7 +100,9 @@ export function createAiService(prisma, config) {
     const { movies, showtimes, cinemas, events } = await loadCinemaContext();
     const currentVnTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-    const cinemaListText = cinemas.map((c) => `- ${c.name}: ${c.address}, ${c.city}`).join('\n');
+    const cinemaListText = cinemas
+      .map((c) => `- ${c.name}: ${[c.address, c.ward, c.city].filter(Boolean).join(', ')}`)
+      .join('\n');
 
     const eventListText = events.map((e) => `- ${e.title}: ${e.description}`).join('\n');
 

@@ -5,10 +5,14 @@ import { hashPassword } from '../../apps/api/src/routes/auth.routes.js';
 
 const LEGACY_PLACEHOLDER_SLUGS = ['sand', 'stars', 'forest', 'green', 'ocean'];
 
+// Ảnh thật 16:9 chủ đề rạp chiếu phim, bắp nước & khán giả (đã xác minh HTTP 200)
 const BANNER_IMAGES = {
-  dune: 'https://image.tmdb.org/t/p/w780/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg',
-  insideOut: 'https://image.tmdb.org/t/p/w780/vpnVM9B6NMmQpWeZvzLvDESb2QY.jpg',
-  spiderVerse: 'https://image.tmdb.org/t/p/w780/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+  theaterSeats:
+    'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80',
+  popcornCombo:
+    'https://images.unsplash.com/photo-1585647347384-2593bc35786b?auto=format&fit=crop&w=1200&q=80',
+  blockbusterAudience:
+    'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1200&q=80',
 };
 
 // 10 bộ phim thật với poster TMDB chất lượng cao, trailer YouTube chính chủ, đạo diễn & dàn diễn viên thật
@@ -179,20 +183,72 @@ const SAMPLE_EVENTS = [
   {
     title: 'Thứ 4 Vui Vẻ · Đồng giá 65.000đ',
     description:
-      'Áp dụng cho mọi suất chiếu 2D vào ngày thứ 4 hàng tuần tại Cinema Riverside và Cinema Central. Đặt vé trực tiếp trên ứng dụng để chọn chỗ đẹp sớm nhất.',
-    imagePath: BANNER_IMAGES.dune,
+      'Áp dụng cho mọi suất chiếu 2D vào ngày thứ 4 hàng tuần tại toàn bộ hệ thống chi nhánh Cinema (Đà Nẵng, TP. Hồ Chí Minh, Hà Nội). Đặt vé trực tiếp trên ứng dụng để chọn chỗ đẹp sớm nhất.',
+    imagePath: BANNER_IMAGES.theaterSeats,
   },
   {
     title: 'Ưu đãi Ghế Đôi Cuối Rạp · Tặng Combo Bắp Nước',
     description:
       'Đặt ghế đôi hàng cuối (Phòng 01) cho buổi hẹn tối nay và nhận ngay combo 1 bắp ngọt lớn + 2 nước khi xuất trình mã vé QR tại quầy.',
-    imagePath: BANNER_IMAGES.insideOut,
+    imagePath: BANNER_IMAGES.popcornCombo,
   },
   {
-    title: 'Tuần Lễ Bom Tấn Đa Vũ Trụ · Chiếu Suất Đặc Biệt',
+    title: 'Tuần Lễ Bom Tấn · Chiếu Suất Đặc Biệt 2D & 3D',
     description:
-      'Thưởng thức loạt bom tấn Dune 2, Deadpool & Wolverine, Spider-Verse với âm thanh sống động và nhiều khung giờ chiều – tối từ 14:30 đến 21:45.',
-    imagePath: BANNER_IMAGES.spiderVerse,
+      'Thưởng thức loạt bom tấn Dune 2, Deadpool & Wolverine, Oppenheimer, Spider-Verse với âm thanh sống động và nhiều khung giờ chiều – tối từ 14:00 đến 21:00.',
+    imagePath: BANNER_IMAGES.blockbusterAudience,
+  },
+];
+
+const SAMPLE_CINEMAS = [
+  {
+    slug: 'riverside',
+    name: 'Cinema Riverside',
+    address: '120 Bạch Đằng',
+    ward: 'Phường Hải Châu',
+    city: 'Đà Nẵng',
+  },
+  {
+    slug: 'central',
+    name: 'Cinema Central',
+    address: '46 Nguyễn Văn Linh',
+    ward: 'Phường Nam Dương',
+    city: 'Đà Nẵng',
+  },
+  {
+    slug: 'my-khe',
+    name: 'Cinema Mỹ Khê',
+    address: '210 Võ Nguyên Giáp',
+    ward: 'Phường Phước Mỹ',
+    city: 'Đà Nẵng',
+  },
+  {
+    slug: 'saigon-center',
+    name: 'Cinema Sài Gòn Center',
+    address: '65 Lê Lợi',
+    ward: 'Phường Bến Nghé',
+    city: 'TP. Hồ Chí Minh',
+  },
+  {
+    slug: 'thao-dien',
+    name: 'Cinema Thảo Điền',
+    address: '161 Võ Nguyên Giáp',
+    ward: 'Phường Thảo Điền',
+    city: 'TP. Hồ Chí Minh',
+  },
+  {
+    slug: 'hoan-kiem',
+    name: 'Cinema Hoàn Kiếm',
+    address: '22 Lý Thường Kiệt',
+    ward: 'Phường Phan Chu Trinh',
+    city: 'Hà Nội',
+  },
+  {
+    slug: 'cau-giay',
+    name: 'Cinema Cầu Giấy',
+    address: '302 Cầu Giấy',
+    ward: 'Phường Dịch Vọng',
+    city: 'Hà Nội',
   },
 ];
 
@@ -221,25 +277,17 @@ export async function seed(prisma, defaultPassword) {
   const password = defaultPassword || '123456';
   const passwordHash = await hashPassword(password);
 
-  // 1. Tạo 2 rạp mẫu
+  // 1. Tạo/cập nhật 7 chi nhánh rạp tại 3 tỉnh/thành (Đà Nẵng, TP. Hồ Chí Minh, Hà Nội) kèm Phường/Khu vực
   const cinemaList = [];
-  for (const item of [
-    {
-      slug: 'riverside',
-      name: 'Cinema Riverside',
-      address: '120 Bạch Đằng, Hải Châu',
-      city: 'Đà Nẵng',
-    },
-    {
-      slug: 'central',
-      name: 'Cinema Central',
-      address: '46 Nguyễn Văn Linh, Hải Châu',
-      city: 'Đà Nẵng',
-    },
-  ]) {
+  for (const item of SAMPLE_CINEMAS) {
     const cinema = await prisma.cinema.upsert({
       where: { slug: item.slug },
-      update: {},
+      update: {
+        name: item.name,
+        address: item.address,
+        ward: item.ward,
+        city: item.city,
+      },
       create: item,
     });
     cinemaList.push(cinema);
@@ -427,7 +475,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     await seed(prisma, process.env.SEED_PASSWORD);
     console.log(
-      'Đã nạp dữ liệu mẫu thành công (2 rạp, 10 phim thật TMDB + YouTube + Đạo diễn/Diễn viên, 3 sự kiện, 3 tài khoản).',
+      'Đã nạp dữ liệu mẫu thành công (7 rạp tại 3 tỉnh/thành, 10 phim thật TMDB + YouTube + Đạo diễn/Diễn viên, 3 sự kiện rạp thật, 3 tài khoản).',
     );
   } finally {
     await prisma.$disconnect();

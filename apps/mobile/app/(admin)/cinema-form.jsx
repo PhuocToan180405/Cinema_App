@@ -21,6 +21,7 @@ function CinemaEditor({ existingCinema }) {
 
   const [name, setName] = useState(existingCinema?.name || '');
   const [address, setAddress] = useState(existingCinema?.address || '');
+  const [ward, setWard] = useState(existingCinema?.ward || '');
   const [city, setCity] = useState(existingCinema?.city || '');
   const [isActive, setIsActive] = useState(existingCinema ? existingCinema.isActive : true);
 
@@ -29,7 +30,7 @@ function CinemaEditor({ existingCinema }) {
       path: existingCinema ? '/admin/cinemas/' + existingCinema.id : '/admin/cinemas',
       method: existingCinema ? 'PATCH' : 'POST',
       schema: cinemaSchema,
-      body: { name, address, city, isActive },
+      body: { name, address, ward, city, isActive },
       onSuccess: () => router.replace('/(admin)/cinemas'),
     });
   }
@@ -37,8 +38,19 @@ function CinemaEditor({ existingCinema }) {
   return (
     <>
       <FormInput label="Tên chi nhánh" value={name} onChangeText={setName} />
-      <FormInput label="Địa chỉ" value={address} onChangeText={setAddress} />
-      <FormInput label="Tỉnh / thành phố" value={city} onChangeText={setCity} />
+      <FormInput label="Số nhà, tên đường" value={address} onChangeText={setAddress} />
+      <FormInput
+        label="Phường / Xã / Khu vực"
+        value={ward}
+        onChangeText={setWard}
+        placeholder="VD: Phường Hải Châu"
+      />
+      <FormInput
+        label="Tỉnh / Thành phố"
+        value={city}
+        onChangeText={setCity}
+        placeholder="VD: Đà Nẵng, TP. Hồ Chí Minh, Hà Nội"
+      />
       <SwitchField label="Chi nhánh đang hoạt động" value={isActive} onChange={setIsActive} />
 
       {Boolean(formSubmit.error) && <MessageBox error>{formSubmit.error}</MessageBox>}

@@ -33,7 +33,7 @@ export default function AdminCinemasScreen() {
                 <AppText style={{ fontFamily: 'BeVietnamSemi', flex: 1 }}>{cinema.name}</AppText>
               </View>
               <AppText style={[commonStyles.mutedText, { marginTop: 5 }]}>
-                {cinema.address} · {cinema.city}
+                {[cinema.address, cinema.ward, cinema.city].filter(Boolean).join(', ')}
               </AppText>
               <View
                 style={[

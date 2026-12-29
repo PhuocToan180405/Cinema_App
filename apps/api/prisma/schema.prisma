@@ -37,6 +37,7 @@ model Cinema {
   slug        String       @unique @db.VarChar(120)
   name        String       @db.VarChar(150)
   address     String       @db.VarChar(255)
+  ward        String       @default("") @db.VarChar(120)
   city        String       @db.VarChar(100)
   isActive    Boolean      @default(true) @map("is_active")
   auditoriums Auditorium[]
