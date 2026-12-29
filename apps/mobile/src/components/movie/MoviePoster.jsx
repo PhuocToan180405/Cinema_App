@@ -8,7 +8,7 @@ import { getPosterUrl } from '../../utils/format';
 export function MoviePoster({ movie, variant = 'poster', style }) {
   const gradientId = 'fade-' + useId().replace(/:/g, '');
   const imageUri = getPosterUrl(movie);
-  const needsOverlay = variant === 'hero' || variant === 'detail' || variant === 'poster';
+  const needsOverlay = variant === 'hero' || variant === 'detail';
 
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: '#1d222c' }, style]} pointerEvents="none">

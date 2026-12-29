@@ -15,7 +15,7 @@ export function MovieCard({ movie, width = 135, grid = false }) {
     >
       <View
         style={{
-          height: grid ? 215 : 185,
+          height: grid ? 235 : 195,
           borderRadius: 10,
           overflow: 'hidden',
           backgroundColor: colors.elevated,
@@ -23,29 +23,15 @@ export function MovieCard({ movie, width = 135, grid = false }) {
       >
         <MoviePoster movie={movie} style={StyleSheet.absoluteFill} />
         <AppText style={styles.ageBadge}>{movie.ageRating}</AppText>
-        <View style={{ position: 'absolute', bottom: 16, left: 12, right: 12 }}>
-          <AppText
-            style={{
-              fontFamily: 'BeVietnamHeavy',
-              fontSize: grid ? 22 : 18,
-              lineHeight: grid ? 26 : 22,
-              letterSpacing: 1,
-            }}
-          >
-            {movie.title.toLocaleUpperCase('vi')}
-          </AppText>
-          {Boolean(movie.tagline) && (
-            <AppText style={{ fontSize: 7, letterSpacing: 1.5, marginTop: 6 }}>
-              {movie.tagline}
-            </AppText>
-          )}
-        </View>
       </View>
 
-      <AppText style={{ fontFamily: 'BeVietnamSemi', fontSize: 13, marginTop: 9 }}>
+      <AppText
+        numberOfLines={2}
+        style={{ fontFamily: 'BeVietnamSemi', fontSize: 13, marginTop: 9 }}
+      >
         {movie.title}
       </AppText>
-      <AppText style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>
+      <AppText numberOfLines={1} style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>
         {movie.genre} · {movie.durationMinutes} phút
       </AppText>
     </Pressable>

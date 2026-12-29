@@ -15,7 +15,19 @@ import {
 import { Chip } from '../../src/components/common/Chip';
 import { MovieCard } from '../../src/components/movie/MovieCard';
 
-const GENRE_OPTIONS = ['Tất cả', 'Phiêu lưu', 'Gia đình', 'Bí ẩn', 'Khoa học viễn tưởng'];
+const GENRE_OPTIONS = [
+  'Tất cả',
+  'Hành động',
+  'Khoa học viễn tưởng',
+  'Hoạt hình',
+  'Kinh dị',
+  'Tâm lý',
+  'Chính kịch',
+  'Phiêu lưu',
+  'Gia đình',
+  'Hài',
+  'Bí ẩn',
+];
 
 export default function ExploreScreen() {
   const { width } = useWindowDimensions();
