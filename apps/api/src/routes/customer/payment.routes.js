@@ -56,6 +56,16 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
       throw new ApiError(409, 'HOLD_EXPIRED', 'Đơn giữ ghế đã hết hạn.');
     }
 
+    const requestHost = req.get('host');
+    const requestProto = req.get('x-forwarded-proto') || req.protocol || 'http';
+    const isLocalPublicUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
+      vnpayService.publicApiUrl || '',
+    );
+    const returnBaseUrl =
+      isLocalPublicUrl && requestHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestHost)
+        ? `${requestProto}://${requestHost}`
+        : undefined;
+
     const paymentCode = order.paymentCode || generatePaymentOrderCode();
     const checkoutUrl = vnpayService.createPaymentUrl({
       orderCode: Number(paymentCode),
@@ -64,6 +74,7 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
       ipAddress: req.ip || '127.0.0.1',
       createdAt: order.createdAt,
       expiresAt: order.expiresAt,
+      returnBaseUrl,
     });
 
     await prisma.order.update({

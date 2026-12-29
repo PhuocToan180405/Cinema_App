@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Platform, Pressable, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '../../src/context/AuthContext';
 import { useFetch } from '../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../src/theme/colors';
@@ -24,6 +23,8 @@ import {
   SummaryRow,
 } from '../../src/components/booking/BookingComponents';
 
+const NativeWebView = Platform.OS === 'web' ? null : require('react-native-webview').WebView;
+
 export default function CheckoutScreen() {
   const { id: orderId } = useLocalSearchParams();
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function CheckoutScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [vnpayUrl, setVnpayUrl] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
 
   // Đếm ngược thời gian giữ ghế 7 phút
@@ -60,7 +62,7 @@ export default function CheckoutScreen() {
   const minutesText = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
   const secondsText = String(remainingSeconds % 60).padStart(2, '0');
 
-  // Thanh toán qua VNPAY Sandbox
+  // Thanh toán qua cổng VNPAY ngay trong ứng dụng (WebView)
   async function handleVnpayPayment() {
     setBusy(true);
     setError('');
@@ -68,21 +70,23 @@ export default function CheckoutScreen() {
       const updatedOrder = await api('/orders/' + orderId + '/payment', { method: 'POST' });
       const checkoutUrl = updatedOrder.payment?.checkoutUrl;
       if (checkoutUrl) {
-        if (Platform.OS === 'web') {
+        if (Platform.OS === 'web' || !NativeWebView) {
           await Linking.openURL(checkoutUrl);
+          await orderQuery.reload();
         } else {
-          await WebBrowser.openBrowserAsync(checkoutUrl, {
-            toolbarColor: colors.background,
-            controlsColor: colors.amber,
-          });
+          setVnpayUrl(checkoutUrl);
         }
       }
-      await orderQuery.reload();
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCloseVnpay() {
+    setVnpayUrl('');
+    await orderQuery.reload();
   }
 
   // Hủy đơn giữ ghế
@@ -190,11 +194,11 @@ export default function CheckoutScreen() {
 
                 {isPending && !isExpired && (
                   <>
-                    <MessageBox>
-                      {vnpayConfigured
-                        ? 'Chế độ VNPAY Sandbox đã sẵn sàng (dùng thẻ NCB thử nghiệm, không trừ tiền thật).'
-                        : 'Cổng thanh toán VNPAY Sandbox chưa được cấu hình trong .env. Vui lòng kiểm tra lại cấu hình máy chủ.'}
-                    </MessageBox>
+                    {!paymentInfoQuery.loading && !vnpayConfigured && (
+                      <MessageBox error>
+                        Cổng thanh toán VNPAY chưa được cấu hình. Vui lòng kiểm tra lại máy chủ.
+                      </MessageBox>
+                    )}
                     <AppButton
                       secondary
                       title="Hủy đơn giữ ghế"
@@ -216,7 +220,7 @@ export default function CheckoutScreen() {
             ) : isPending && !isExpired ? (
               <>
                 <AppButton
-                  title={`Thanh toán VNPAY Sandbox · ${formatMoney(order.total)}`}
+                  title={`Thanh toán VNPAY · ${formatMoney(order.total)}`}
                   iconRight="lock"
                   loading={busy}
                   disabled={!vnpayConfigured}
@@ -261,6 +265,51 @@ export default function CheckoutScreen() {
           style={{ marginTop: 14 }}
         />
       </BottomSheet>
+
+      <Modal
+        visible={Boolean(vnpayUrl)}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={handleCloseVnpay}
+      >
+        <Screen>
+          <Header title="Thanh toán VNPAY" onBack={handleCloseVnpay} />
+          {Boolean(vnpayUrl) && NativeWebView && (
+            <NativeWebView
+              source={{ uri: vnpayUrl }}
+              style={{ flex: 1, backgroundColor: '#ffffff' }}
+              javaScriptEnabled
+              domStorageEnabled
+              startInLoadingState
+              renderLoading={() => (
+                <View
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundColor: colors.background,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ActivityIndicator color={colors.amber} size="large" />
+                </View>
+              )}
+              onShouldStartLoadWithRequest={(request) => {
+                if (request.url?.startsWith('cinema://')) {
+                  handleCloseVnpay();
+                  return false;
+                }
+                return true;
+              }}
+              onLoadEnd={({ nativeEvent }) => {
+                if (nativeEvent.url?.includes('/api/v1/payments/vnpay/return')) {
+                  handleCloseVnpay();
+                }
+              }}
+            />
+          )}
+        </Screen>
+      </Modal>
     </Screen>
   );
 }

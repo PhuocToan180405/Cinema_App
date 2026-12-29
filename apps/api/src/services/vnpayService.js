@@ -31,8 +31,17 @@ export function createVnpayService(config) {
     Boolean(config.VNPAY_TMN_CODE && config.VNPAY_HASH_SECRET);
 
   // Tạo link chuyển hướng sang cổng thanh toán VNPAY Sandbox
-  function createPaymentUrl({ orderCode, amount, orderInfo, ipAddress, createdAt, expiresAt }) {
+  function createPaymentUrl({
+    orderCode,
+    amount,
+    orderInfo,
+    ipAddress,
+    createdAt,
+    expiresAt,
+    returnBaseUrl,
+  }) {
     const cleanIp = (ipAddress || '127.0.0.1').replace(/^::ffff:/, '');
+    const apiBaseUrl = (returnBaseUrl || config.PUBLIC_API_URL).replace(/\/$/, '');
     const params = {
       vnp_Version: '2.1.0',
       vnp_Command: 'pay',
@@ -44,7 +53,7 @@ export function createVnpayService(config) {
       vnp_OrderType: 'other',
       vnp_Locale: 'vn',
       vnp_IpAddr: cleanIp === '::1' ? '127.0.0.1' : cleanIp,
-      vnp_ReturnUrl: `${config.PUBLIC_API_URL}/api/v1/payments/vnpay/return`,
+      vnp_ReturnUrl: `${apiBaseUrl}/api/v1/payments/vnpay/return`,
       vnp_CreateDate: formatVnpayDate(createdAt),
       vnp_ExpireDate: formatVnpayDate(expiresAt),
     };
@@ -95,6 +104,7 @@ export function createVnpayService(config) {
 
   return {
     isVnpayReady,
+    publicApiUrl: config.PUBLIC_API_URL,
     createPaymentUrl,
     verifyCallback,
   };
