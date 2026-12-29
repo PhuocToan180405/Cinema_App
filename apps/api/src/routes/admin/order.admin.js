@@ -12,8 +12,9 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   router.get('/admin/order-stats', async (_req, res) => {
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
+    const activeStatuses = ['CONFIRMED', 'PENDING_PAYMENT'];
     const [totalOrders, confirmedOrders, revenueAggregate] = await Promise.all([
-      prisma.order.count(),
+      prisma.order.count({ where: { status: { in: activeStatuses } } }),
       prisma.order.count({ where: { status: 'CONFIRMED' } }),
       prisma.order.aggregate({
         where: { status: 'CONFIRMED' },
@@ -35,10 +36,9 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
     const searchKeyword = String(req.query.q || '').trim();
     const statusFilter = String(req.query.status || '').trim();
 
-    const whereCondition = {};
-    if (statusFilter) {
-      whereCondition.status = statusFilter;
-    }
+    const whereCondition = {
+      status: statusFilter ? statusFilter : { in: ['CONFIRMED', 'PENDING_PAYMENT'] },
+    };
     if (searchKeyword) {
       whereCondition.OR = [
         { code: { contains: searchKeyword } },

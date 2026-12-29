@@ -33,10 +33,8 @@ export default function AdminOrdersScreen() {
 
   const statusOptions = [
     { value: '', label: 'Tất cả' },
-    { value: 'PENDING_PAYMENT', label: ORDER_STATUS_LABELS.PENDING_PAYMENT },
     { value: 'CONFIRMED', label: ORDER_STATUS_LABELS.CONFIRMED },
-    { value: 'EXPIRED', label: ORDER_STATUS_LABELS.EXPIRED },
-    { value: 'CANCELLED', label: ORDER_STATUS_LABELS.CANCELLED },
+    { value: 'PENDING_PAYMENT', label: ORDER_STATUS_LABELS.PENDING_PAYMENT },
   ];
 
   return (

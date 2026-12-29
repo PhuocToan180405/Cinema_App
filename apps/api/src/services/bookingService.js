@@ -36,6 +36,16 @@ export async function expireOverdueOrders(prisma, notifySeatsChanged = () => {})
   for (const showtimeId of affectedShowtimeIds) {
     notifySeatsChanged(showtimeId);
   }
+
+  // Tự dọn các đơn giữ ghế hết hạn / tự hủy quá 1 giờ để bảng orders không bị rác
+  const cleanupCutoff = new Date(now.getTime() - 60 * 60 * 1000);
+  await prisma.order.deleteMany({
+    where: {
+      status: { in: ['EXPIRED', 'CANCELLED'] },
+      amountReceived: 0,
+      updatedAt: { lte: cleanupCutoff },
+    },
+  });
 }
 
 // Xác nhận thanh toán thành công, khóa ghế thành SOLD và kích hoạt vé QR
@@ -62,7 +72,11 @@ export async function confirmOrderAndIssueTickets(
   }
 
   if (order.status !== 'PENDING_PAYMENT') {
-    throw new ApiError(409, 'ORDER_NOT_PENDING', 'Đơn hàng này không còn ở trạng thái chờ thanh toán.');
+    throw new ApiError(
+      409,
+      'ORDER_NOT_PENDING',
+      'Đơn hàng này không còn ở trạng thái chờ thanh toán.',
+    );
   }
 
   await prisma.$transaction([
