@@ -218,22 +218,12 @@ export default function CheckoutScreen() {
                 onPress={() => router.push('/ticket/' + orderId)}
               />
             ) : isPending && !isExpired ? (
-              <>
-                <AppButton
-                  title={`Thanh toán VNPAY · ${formatMoney(order.total)}`}
-                  iconRight="lock"
-                  loading={busy}
-                  disabled={!vnpayConfigured}
-                  onPress={handleVnpayPayment}
-                />
-                {vnpayConfigured && (
-                  <AppButton
-                    secondary
-                    title="Kiểm tra lại trạng thái đơn"
-                    onPress={orderQuery.reload}
-                  />
-                )}
-              </>
+              <AppButton
+                title={`Thanh toán · ${formatMoney(order.total)}`}
+                loading={busy}
+                disabled={!vnpayConfigured}
+                onPress={handleVnpayPayment}
+              />
             ) : (
               <AppButton
                 title="Chọn lại ghế"
@@ -273,7 +263,7 @@ export default function CheckoutScreen() {
         onRequestClose={handleCloseVnpay}
       >
         <Screen>
-          <Header title="Thanh toán VNPAY" onBack={handleCloseVnpay} />
+          <Header title="Thanh toán" onBack={handleCloseVnpay} />
           {Boolean(vnpayUrl) && NativeWebView && (
             <NativeWebView
               source={{ uri: vnpayUrl }}
