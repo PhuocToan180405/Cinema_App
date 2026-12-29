@@ -6,7 +6,13 @@ import { ApiError, validate } from '../../middleware/errorHandler.js';
 const uuidSchema = z.string().uuid('Mã suất chiếu không hợp lệ.');
 
 // Kiểm tra phòng chiếu có bị trùng giờ chiếu hoặc 15 phút dọn phòng với suất khác không
-async function ensureRoomAvailable(prisma, auditoriumId, startsAt, cleaningUntil, excludeId = null) {
+async function ensureRoomAvailable(
+  prisma,
+  auditoriumId,
+  startsAt,
+  cleaningUntil,
+  excludeId = null,
+) {
   const overlapping = await prisma.showtime.findFirst({
     where: {
       auditoriumId,
@@ -64,6 +70,14 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
       const startOfDay = new Date(`${dateFilter}T00:00:00+07:00`);
       const endOfDay = new Date(`${dateFilter}T23:59:59+07:00`);
       whereCondition.startsAt = { gte: startOfDay, lte: endOfDay };
+    } else {
+      const todayKey = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      whereCondition.startsAt = { gte: new Date(`${todayKey}T00:00:00+07:00`) };
     }
 
     const showtimes = await prisma.showtime.findMany({
@@ -74,7 +88,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
         showtimeSeats: { select: { status: true } },
       },
       orderBy: { startsAt: 'asc' },
-      take: 100,
+      take: 500,
     });
 
     res.json({ data: showtimes.map(formatAdminShowtime) });
@@ -176,7 +190,13 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
     const cleaningUntil = new Date(endsAt.getTime() + 15 * 60 * 1000);
 
     if (mergedInput.status !== 'CANCELLED') {
-      await ensureRoomAvailable(prisma, mergedInput.auditoriumId, startsAt, cleaningUntil, showtimeId);
+      await ensureRoomAvailable(
+        prisma,
+        mergedInput.auditoriumId,
+        startsAt,
+        cleaningUntil,
+        showtimeId,
+      );
     }
 
     const updated = await prisma.showtime.update({
