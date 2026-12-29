@@ -36,7 +36,11 @@ export function SelectField({
   const filteredOptions = useMemo(() => {
     const q = normalizeVietnamese(query);
     if (!q) return options;
-    return options.filter((item) => normalizeVietnamese(item.label).includes(q));
+    return options.filter(
+      (item) =>
+        normalizeVietnamese(item.label).includes(q) ||
+        normalizeVietnamese(item.subtitle).includes(q),
+    );
   }, [options, query]);
 
   function handleClose() {
@@ -93,6 +97,7 @@ export function SelectField({
               key={String(optionItem.value)}
               icon={optionItem.value === value ? 'check' : 'chevron'}
               title={optionItem.label}
+              subtitle={optionItem.subtitle}
               last={index === filteredOptions.length - 1}
               onPress={() => {
                 onChange(optionItem.value);
