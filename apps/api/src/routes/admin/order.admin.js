@@ -24,30 +24,27 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   router.get('/admin/order-stats', async (_req, res) => {
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
-    const activeStatuses = ['CONFIRMED', 'PENDING_PAYMENT'];
-    const [totalOrders, confirmedOrders] = await Promise.all([
-      prisma.order.count({ where: { status: { in: activeStatuses } } }),
-      prisma.order.findMany({
-        where: { status: 'CONFIRMED' },
-        select: {
-          id: true,
-          total: true,
-          createdAt: true,
-          snapshot: true,
-          showtime: {
-            select: {
-              movieId: true,
-              movie: { select: { title: true } },
-            },
+    const confirmedOrders = await prisma.order.findMany({
+      where: { status: 'CONFIRMED' },
+      select: {
+        id: true,
+        total: true,
+        createdAt: true,
+        snapshot: true,
+        showtime: {
+          select: {
+            movieId: true,
+            movie: { select: { title: true } },
           },
-          _count: { select: { tickets: true } },
         },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+        _count: { select: { tickets: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
 
     const todayParts = toVnParts(new Date());
     let received = 0;
+    let totalTickets = 0;
     let todayRevenue = 0;
     let todayOrders = 0;
     let monthRevenue = 0;
@@ -63,6 +60,7 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
       const parts = toVnParts(order.createdAt);
 
       received += amount;
+      totalTickets += ticketCount;
       if (parts.dayKey === todayParts.dayKey) {
         todayRevenue += amount;
         todayOrders += 1;
@@ -118,8 +116,9 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
 
     res.json({
       data: {
-        orders: totalOrders,
+        orders: confirmedOrders.length,
         confirmed: confirmedOrders.length,
+        totalTickets,
         received,
         todayRevenue,
         todayOrders,
@@ -135,10 +134,10 @@ export function createAdminOrderRoutes(prisma, { notifySeatsChanged }) {
   router.get('/admin/orders', async (req, res) => {
     await expireOverdueOrders(prisma, notifySeatsChanged);
     const searchKeyword = String(req.query.q || '').trim();
-    const statusFilter = String(req.query.status || '').trim();
 
+    // Admin chỉ xem các đơn vé đã thanh toán thành công
     const whereCondition = {
-      status: statusFilter ? statusFilter : { in: ['CONFIRMED', 'PENDING_PAYMENT'] },
+      status: 'CONFIRMED',
     };
     if (searchKeyword) {
       whereCondition.OR = [

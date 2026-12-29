@@ -13,30 +13,18 @@ import {
   Screen,
 } from '../../../src/components/common/ScreenLayout';
 import { FormInput } from '../../../src/components/admin/AdminFormScreen';
-import { SelectField } from '../../../src/components/admin/SelectField';
-import { ORDER_STATUS_LABELS } from '../../../src/components/booking/BookingComponents';
 
 export default function AdminOrdersScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
 
-  const ordersPath =
-    '/admin/orders?q=' +
-    encodeURIComponent(searchText) +
-    (statusFilter ? '&status=' + statusFilter : '');
+  const ordersPath = '/admin/orders?q=' + encodeURIComponent(searchText);
   const ordersQuery = useFetch(ordersPath, []);
   const orders = ordersQuery.data || [];
 
-  const statusOptions = [
-    { value: '', label: 'Tất cả trạng thái' },
-    { value: 'CONFIRMED', label: ORDER_STATUS_LABELS.CONFIRMED },
-    { value: 'PENDING_PAYMENT', label: ORDER_STATUS_LABELS.PENDING_PAYMENT },
-  ];
-
   return (
     <Screen>
-      <Header title="Đơn vé" subtitle="Tra cứu và quản lý đơn đặt vé của khách hàng" />
+      <Header title="Đơn vé" subtitle="Danh sách đơn vé đã thanh toán" />
 
       <Content>
         <FormInput
@@ -46,15 +34,8 @@ export default function AdminOrdersScreen() {
           placeholder="Mã đơn, tên hoặc email"
         />
 
-        <SelectField
-          label="Trạng thái đơn"
-          value={statusFilter}
-          options={statusOptions}
-          onChange={setStatusFilter}
-        />
-
         <AppText style={[commonStyles.heading, { fontSize: 15 }]}>
-          Danh sách đơn vé ({orders.length})
+          Đơn đã mua ({orders.length})
         </AppText>
 
         {ordersQuery.loading && orders.length === 0 ? (
@@ -62,7 +43,7 @@ export default function AdminOrdersScreen() {
         ) : ordersQuery.error ? (
           <MessageBox error>{ordersQuery.error}</MessageBox>
         ) : orders.length === 0 ? (
-          <MessageBox>Chưa có đơn hàng nào phù hợp.</MessageBox>
+          <MessageBox>Chưa có đơn vé đã thanh toán nào.</MessageBox>
         ) : (
           orders.map((order) => (
             <Pressable
@@ -82,12 +63,14 @@ export default function AdminOrdersScreen() {
                 <AppText style={{ fontFamily: 'BeVietnamSemi', fontSize: 12 }}>
                   {order.code}
                 </AppText>
-                <AppText style={{ color: colors.amber, fontSize: 10 }}>
-                  {ORDER_STATUS_LABELS[order.status] || order.status}
-                </AppText>
+                <AppText style={{ color: colors.success, fontSize: 10 }}>Đã thanh toán</AppText>
               </View>
-              <AppText style={[commonStyles.mutedText, { marginVertical: 8 }]}>
-                {order.customerName} · {order.snapshot.cinemaName}
+              <AppText style={{ fontSize: 13, fontFamily: 'BeVietnamMedium', marginTop: 6 }}>
+                {order.snapshot?.title}
+              </AppText>
+              <AppText style={[commonStyles.mutedText, { marginTop: 3, marginBottom: 8 }]}>
+                {order.customerName} · {order.snapshot?.cinemaName}
+                {order.seats ? ` · Ghế ${order.seats}` : ''}
               </AppText>
               <View
                 style={{
@@ -98,7 +81,7 @@ export default function AdminOrdersScreen() {
                   justifyContent: 'space-between',
                 }}
               >
-                <AppText style={{ fontFamily: 'BeVietnamSemi' }}>
+                <AppText style={{ fontFamily: 'BeVietnamSemi', color: colors.amber }}>
                   {formatMoney(order.total)}
                 </AppText>
                 <AppText style={commonStyles.mutedText}>Chi tiết →</AppText>

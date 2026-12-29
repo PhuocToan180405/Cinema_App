@@ -51,9 +51,9 @@ export default function AdminRevenueScreen() {
               sub: stats ? `${stats.confirmed || 0} đơn thành công` : '',
             },
             {
-              label: 'Đơn đã thanh toán',
-              value: stats ? String(stats.confirmed || 0) : '—',
-              sub: stats ? `Tổng ${stats.orders || 0} đơn đang hoạt động` : '',
+              label: 'Tổng vé đã bán',
+              value: stats ? String(stats.totalTickets || 0) : '—',
+              sub: stats ? `Trên ${stats.confirmed || 0} đơn đã thanh toán` : '',
             },
           ].map((item) => (
             <View key={item.label} style={styles.kpiCard}>
