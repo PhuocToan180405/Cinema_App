@@ -1,7 +1,42 @@
 import OpenAI from 'openai';
 import { ApiError } from '../middleware/errorHandler.js';
 
-// Tách JSON an toàn phòng khi model bọc kết quả trong markdown ```json ... ```
+// Bỏ dấu tiếng Việt để so khớp tên tỉnh/thành người dùng gõ (vd: "da nang", "sai gon", "hcm")
+function normalizeText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+}
+
+// Tìm xem trong cuộc trò chuyện người dùng đã nhắc tới tỉnh/thành nào chưa
+function detectCityFromConversation(historyMessages, userQuestion, cinemas) {
+  const fullText = normalizeText(
+    [...(historyMessages || []).map((item) => item.text), userQuestion].join(' '),
+  );
+
+  // Hỗ trợ thêm cách gọi tắt phổ biến của TP. Hồ Chí Minh
+  if (
+    fullText.includes('sai gon') ||
+    fullText.includes('hcm') ||
+    fullText.includes('ho chi minh')
+  ) {
+    const hcmCinema = cinemas.find((cinema) => normalizeText(cinema.city).includes('ho chi minh'));
+    if (hcmCinema) return hcmCinema.city;
+  }
+
+  for (const cinema of cinemas) {
+    const normalizedCity = normalizeText(cinema.city);
+    if (normalizedCity && fullText.includes(normalizedCity)) {
+      return cinema.city;
+    }
+  }
+
+  return null;
+}
+
+// Tách JSON từ câu trả lời của AI (phòng khi AI bọc thêm ```json ... ```)
 function parseAiJson(rawContent) {
   const cleaned = String(rawContent || '')
     .trim()
@@ -12,60 +47,16 @@ function parseAiJson(rawContent) {
   try {
     return JSON.parse(cleaned);
   } catch {
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start !== -1 && end > start) {
-      try {
-        return JSON.parse(cleaned.slice(start, end + 1));
-      } catch {
-        // Bỏ qua, trả fallback bên dưới
-      }
-    }
     return {
       text:
         cleaned ||
-        'Mình chưa rõ ý bạn lắm, bạn thử hỏi về phim đang chiếu, diễn viên, giờ chiếu hoặc ưu đãi tại rạp nhé!',
+        'Mình chưa rõ ý bạn lắm, bạn thử hỏi về phim đang chiếu hoặc cho mình biết bạn đang ở khu vực nào nhé!',
       recommendations: [],
     };
   }
 }
 
-// Chọn tối đa ~16 suất chiếu đại diện đều cho các phim & tỉnh/thành để tối ưu hạn mức TPM Groq Free
-function pickBalancedShowtimes(showtimes, maxTotal = 16) {
-  const pickedShowtimes = [];
-  const countByMovie = new Map();
-  const seenMovieCity = new Set();
-
-  // Ưu tiên 1 suất gần nhất cho mỗi phim (và mỗi tỉnh/thành)
-  for (const showtime of showtimes) {
-    if (pickedShowtimes.length >= maxTotal) break;
-    const movieCityKey = `${showtime.movieId}:${showtime.auditorium.cinema.city}`;
-    const movieCount = countByMovie.get(showtime.movieId) || 0;
-    if (!seenMovieCity.has(movieCityKey) && movieCount < 2) {
-      seenMovieCity.add(movieCityKey);
-      countByMovie.set(showtime.movieId, movieCount + 1);
-      pickedShowtimes.push(showtime);
-    }
-  }
-
-  if (pickedShowtimes.length < maxTotal) {
-    const pickedIds = new Set(pickedShowtimes.map((item) => item.id));
-    for (const showtime of showtimes) {
-      if (pickedShowtimes.length >= maxTotal) break;
-      if (pickedIds.has(showtime.id)) continue;
-      const movieCount = countByMovie.get(showtime.movieId) || 0;
-      if (movieCount < 2) {
-        countByMovie.set(showtime.movieId, movieCount + 1);
-        pickedIds.add(showtime.id);
-        pickedShowtimes.push(showtime);
-      }
-    }
-  }
-
-  return pickedShowtimes;
-}
-
-// Dịch vụ gọi trực tiếp API AI (Groq hoặc OpenAI) kèm ngữ cảnh phim, suất chiếu, rạp & ưu đãi thật từ DB
+// Dịch vụ gọi API AI (Groq hoặc OpenAI) kèm dữ liệu phim & suất chiếu thật từ MySQL
 export function createAiService(prisma, config) {
   const isGroq = config.AI_PROVIDER === 'groq';
   const apiKey = isGroq ? config.GROQ_API_KEY : config.OPENAI_API_KEY;
@@ -80,101 +71,6 @@ export function createAiService(prisma, config) {
       })
     : null;
 
-  // Lấy đầy đủ phim, suất chiếu (kèm số ghế trống & ghế đôi) và danh sách rạp từ DB
-  async function loadCinemaContext() {
-    const now = new Date();
-    const [movies, allShowtimes, cinemas] = await Promise.all([
-      prisma.movie.findMany({
-        where: { status: { in: ['SHOWING', 'UPCOMING'] } },
-        orderBy: [{ displayOrder: 'asc' }, { title: 'asc' }],
-        take: 12,
-      }),
-      prisma.showtime.findMany({
-        where: {
-          status: 'ON_SALE',
-          startsAt: { gt: now },
-          movie: { status: 'SHOWING' },
-        },
-        include: {
-          movie: { select: { id: true, title: true } },
-          auditorium: { include: { cinema: true } },
-          showtimeSeats: {
-            select: {
-              status: true,
-              seat: { select: { type: true } },
-            },
-          },
-        },
-        orderBy: { startsAt: 'asc' },
-        take: 60,
-      }),
-      prisma.cinema.findMany({
-        where: { isActive: true },
-        orderBy: [{ city: 'asc' }, { name: 'asc' }],
-      }),
-    ]);
-
-    const showtimes = pickBalancedShowtimes(allShowtimes, 16);
-    return { movies, showtimes, cinemas };
-  }
-
-  // Gọi completion kèm dự phòng model trên Groq khi gặp lỗi giới hạn TPM (429) hoặc lỗi JSON (400)
-  async function requestCompletion(messages) {
-    const candidates = isGroq
-      ? [
-          { model: modelName, jsonMode: true },
-          ...(modelName !== 'openai/gpt-oss-120b'
-            ? [{ model: 'openai/gpt-oss-120b', jsonMode: true }]
-            : []),
-          { model: modelName, jsonMode: false },
-        ]
-      : [{ model: modelName, jsonMode: true }];
-
-    let lastError = null;
-    for (const candidate of candidates) {
-      try {
-        const params = {
-          model: candidate.model,
-          temperature: 0.7,
-          max_completion_tokens: 1200,
-          messages,
-        };
-        if (candidate.jsonMode) {
-          params.response_format = { type: 'json_object' };
-        }
-        if (isGroq && candidate.model.startsWith('openai/gpt-oss')) {
-          params.reasoning_effort = 'low';
-        }
-        return await client.chat.completions.create(params);
-      } catch (error) {
-        lastError = error;
-        const status = error?.status;
-        console.error(
-          `Lỗi gọi AI (${candidate.model}, json=${candidate.jsonMode}):`,
-          error?.message || error,
-        );
-        // Chỉ thử model dự phòng khi bị 429 (hết TPM), 400 (lỗi JSON), 404 hoặc 5xx
-        if (![400, 404, 413, 429, 500, 502, 503].includes(status)) {
-          break;
-        }
-      }
-    }
-
-    if (lastError?.status === 429) {
-      throw new ApiError(
-        429,
-        'AI_RATE_LIMITED',
-        'Trợ lý AI đang đạt giới hạn lượt hỏi trong phút. Bạn đợi khoảng 15–30 giây rồi gửi lại nhé.',
-      );
-    }
-
-    throw new ApiError(
-      503,
-      'AI_UNAVAILABLE',
-      'Trợ lý AI đang bận hoặc chưa kết nối được. Bạn thử lại sau nhé.',
-    );
-  }
-
   // Gọi API AI trả lời 1 lượt chat trực tiếp
   async function askCinemaAssistant(historyMessages, userQuestion) {
     if (!isReady || !client) {
@@ -185,37 +81,55 @@ export function createAiService(prisma, config) {
       );
     }
 
-    const { movies, showtimes, cinemas } = await loadCinemaContext();
+    const [movies, cinemas] = await Promise.all([
+      prisma.movie.findMany({
+        where: { status: { in: ['SHOWING', 'UPCOMING'] } },
+        orderBy: [{ displayOrder: 'asc' }, { title: 'asc' }],
+        take: 12,
+      }),
+      prisma.cinema.findMany({
+        where: { isActive: true },
+        orderBy: [{ city: 'asc' }, { name: 'asc' }],
+      }),
+    ]);
+
+    // Chỉ tải suất chiếu khi đã biết người dùng đang ở khu vực nào để prompt gọn, tránh quá tải token
+    const detectedCity = detectCityFromConversation(historyMessages, userQuestion, cinemas);
+    let showtimes = [];
+    if (detectedCity) {
+      showtimes = await prisma.showtime.findMany({
+        where: {
+          status: 'ON_SALE',
+          startsAt: { gt: new Date() },
+          movie: { status: 'SHOWING' },
+          auditorium: {
+            isActive: true,
+            cinema: { isActive: true, city: detectedCity },
+          },
+        },
+        include: {
+          movie: { select: { id: true, title: true } },
+          auditorium: { include: { cinema: true } },
+        },
+        orderBy: { startsAt: 'asc' },
+        take: 15,
+      });
+    }
+
+    const availableCities = Array.from(new Set(cinemas.map((cinema) => cinema.city))).join(', ');
     const currentVnTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-    // Dùng mã ngắn M1..Mn và S1..Sk trong prompt để tiết kiệm ~75% token
-    const movieByCode = new Map();
-    const movieIdToCode = new Map();
-    movies.forEach((movie, index) => {
-      const code = `M${index + 1}`;
-      movieByCode.set(code, movie);
-      movieIdToCode.set(movie.id, code);
-    });
-
-    const showtimeByCode = new Map();
-    showtimes.forEach((showtime, index) => {
-      showtimeByCode.set(`S${index + 1}`, showtime);
-    });
-
-    const cinemaListText = cinemas
-      .map((cinema) => `${cinema.name}(${[cinema.ward, cinema.city].filter(Boolean).join(', ')})`)
-      .join('; ');
-
     const movieListText = movies
-      .map((movie, index) => {
-        const shortDescription = String(movie.description || '').slice(0, 85);
-        const statusLabel = movie.status === 'SHOWING' ? 'Chiếu' : 'Sắp';
-        return `M${index + 1}|${movie.title}|${movie.genre}|${movie.ageRating}|${movie.durationMinutes}p|${statusLabel}|ĐD:${movie.director || '-'}|DV:${movie.cast || '-'}|${shortDescription}`;
+      .map((movie) => {
+        const statusLabel = movie.status === 'SHOWING' ? 'Đang chiếu' : 'Sắp chiếu';
+        const shortDescription = String(movie.description || '').slice(0, 90);
+        return `ID:${movie.id} | ${movie.title} | ${movie.genre} | ${movie.ageRating} | ${movie.durationMinutes}p | ${statusLabel} | ĐD:${movie.director || '-'} | DV:${movie.cast || '-'} | ${shortDescription}`;
       })
       .join('\n');
 
-    const showtimeListText = showtimes
-      .map((showtime, index) => {
+    let showtimeSection = `CHƯA RÕ KHU VỰC KHÁCH HÀNG (rạp hiện có tại: ${availableCities}). Nếu khách muốn xem giờ chiếu cụ thể hoặc đặt vé, hãy hỏi khách đang ở khu vực nào và để showtimeId=null.`;
+    if (detectedCity) {
+      const showtimeLines = showtimes.map((showtime) => {
         const startText = new Date(showtime.startsAt).toLocaleString('vi-VN', {
           timeZone: 'Asia/Ho_Chi_Minh',
           day: '2-digit',
@@ -223,44 +137,60 @@ export function createAiService(prisma, config) {
           hour: '2-digit',
           minute: '2-digit',
         });
-        const availableStandardCount = showtime.showtimeSeats.filter(
-          (showtimeSeat) =>
-            showtimeSeat.status === 'AVAILABLE' && showtimeSeat.seat.type !== 'COUPLE',
-        ).length;
-        const availableCoupleCount = showtime.showtimeSeats.filter(
-          (showtimeSeat) =>
-            showtimeSeat.status === 'AVAILABLE' && showtimeSeat.seat.type === 'COUPLE',
-        ).length;
-        const movieCode = movieIdToCode.get(showtime.movieId) || '';
-        const couplePriceTag =
-          availableCoupleCount > 0
-            ? `|Đôi:${Math.round(showtime.couplePrice / 1000)}k(${availableCoupleCount})`
-            : '';
-        return `S${index + 1}|${movieCode}|${showtime.auditorium.cinema.name}(${showtime.auditorium.cinema.city})|${showtime.auditorium.name}|${showtime.format}|${startText}|${Math.round(showtime.standardPrice / 1000)}k(${availableStandardCount})${couplePriceTag}`;
-      })
-      .join('\n');
+        return `ID:${showtime.id} | Phim:${showtime.movieId} | ${showtime.auditorium.cinema.name} | ${showtime.auditorium.name} | ${showtime.format} | ${startText} | ${Math.round(showtime.standardPrice / 1000)}k`;
+      });
+      showtimeSection = `SUẤT CHIẾU TẠI ${detectedCity.toUpperCase()}:\n${showtimeLines.join('\n') || 'Chưa có suất chiếu mở bán.'}`;
+    }
 
-    const systemPrompt = `Trợ lý Điện ảnh rạp Cinema. Trả lời tiếng Việt tự nhiên, ngắn gọn, đa dạng. Giờ VN: ${currentVnTime}
-RẠP: ${cinemaListText}
-PHIM (Mã|Tên|Thể loại|Tuổi|Phút|TT|Đạo diễn|Diễn viên|Tóm tắt):
+    const systemPrompt = `Bạn là Trợ lý Điện ảnh của rạp Cinema. Trả lời tiếng Việt tự nhiên, ngắn gọn, không dùng dấu ** markdown.
+Giờ Việt Nam hiện tại: ${currentVnTime}
+Khu vực có rạp: ${availableCities}
+PHIM HIỆN CÓ:
 ${movieListText}
-SUẤT (Mã|Phim|Rạp|Phòng|ĐDạng|Giờ|Giá(trống)|Ghế đôi):
-${showtimeListText}
-APP: Giữ ghế 7p, thanh toán VNPAY, vé QR. Phòng 01 có ghế đôi. Tuổi: P/K/T13/T16/T18.
-Tư vấn theo tâm trạng, cặp đôi, gia đình, đạo diễn/diễn viên, so sánh phim, giá vé/rạp hoặc hỏi điện ảnh chung. Không bịa giờ chiếu tại Cinema. Phim "Sắp" để showtimeId=null.
-Không ghi mã nội bộ (M1, S1...) và không dùng markdown ** trong "text" (chỉ viết tên phim, rạp, giờ chiếu tự nhiên).
-Trả DUY NHẤT JSON: {"text":"...","recommendations":[{"movieId":"M1","showtimeId":"S1 hoặc null","reason":"..."}]} (tối đa 3 phim, hoặc []).`;
+
+${showtimeSection}
+
+Quy tắc: Không bịa tên phim hay giờ chiếu ngoài danh sách trên. Phim sắp chiếu để showtimeId=null.
+Trả về DUY NHẤT JSON dạng:
+{"text":"câu trả lời","recommendations":[{"movieId":1,"showtimeId":null,"reason":"lý do ngắn"}]} (tối đa 3 phim, hoặc []).`;
 
     const recentHistory = (historyMessages || []).slice(-4).map((message) => ({
       role: message.role,
       content: message.text,
     }));
 
-    const completion = await requestCompletion([
-      { role: 'system', content: systemPrompt },
-      ...recentHistory,
-      { role: 'user', content: userQuestion },
-    ]);
+    let completion;
+    try {
+      const requestParams = {
+        model: modelName,
+        temperature: 0.7,
+        max_completion_tokens: 1000,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...recentHistory,
+          { role: 'user', content: userQuestion },
+        ],
+      };
+      if (isGroq && modelName.startsWith('openai/gpt-oss')) {
+        requestParams.reasoning_effort = 'low';
+      }
+      completion = await client.chat.completions.create(requestParams);
+    } catch (error) {
+      console.error('Lỗi gọi AI:', error?.message || error);
+      if (error?.status === 429) {
+        throw new ApiError(
+          429,
+          'AI_RATE_LIMITED',
+          'Trợ lý AI đang đạt giới hạn lượt hỏi. Bạn đợi vài giây rồi thử lại nhé.',
+        );
+      }
+      throw new ApiError(
+        503,
+        'AI_UNAVAILABLE',
+        'Trợ lý AI đang bận hoặc chưa kết nối được. Bạn thử lại sau nhé.',
+      );
+    }
 
     const rawContent = completion.choices?.[0]?.message?.content || '';
     const parsedAnswer = parseAiJson(rawContent);
@@ -271,14 +201,13 @@ Trả DUY NHẤT JSON: {"text":"...","recommendations":[{"movieId":"M1","showtim
     const seenMovieIds = new Set();
 
     for (const item of (parsedAnswer.recommendations || []).slice(0, 3)) {
-      const movie = movieByCode.get(item.movieId) || movieById.get(Number(item.movieId));
+      const movie = movieById.get(Number(item.movieId));
       if (!movie || seenMovieIds.has(movie.id)) continue;
       seenMovieIds.add(movie.id);
 
-      const rawShowtime = item.showtimeId
-        ? showtimeByCode.get(item.showtimeId) || showtimeById.get(Number(item.showtimeId))
-        : null;
+      const rawShowtime = item.showtimeId ? showtimeById.get(Number(item.showtimeId)) : null;
       const showtime = rawShowtime && rawShowtime.movieId === movie.id ? rawShowtime : null;
+
       cards.push({
         id: movie.id,
         title: movie.title,
