@@ -43,12 +43,12 @@ export function SelectField({
   const showSearch = searchable ?? options.length > 8;
 
   const filteredOptions = useMemo(() => {
-    const q = normalizeVietnamese(query);
-    if (!q) return options;
+    const searchKeyword = normalizeVietnamese(query);
+    if (!searchKeyword) return options;
     return options.filter(
       (item) =>
-        normalizeVietnamese(item.label).includes(q) ||
-        normalizeVietnamese(item.subtitle).includes(q),
+        normalizeVietnamese(item.label).includes(searchKeyword) ||
+        normalizeVietnamese(item.subtitle).includes(searchKeyword),
     );
   }, [options, query]);
 

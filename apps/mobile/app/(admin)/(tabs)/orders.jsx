@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFetch } from '../../../src/hooks/useFetch';
+import { useCinemaFilter } from '../../../src/hooks/useCinemaFilter';
 import { colors, commonStyles } from '../../../src/theme/colors';
 import { formatDate, formatMoney, formatTime } from '../../../src/utils/format';
 import { AppText } from '../../../src/components/common/AppText';
@@ -26,9 +27,6 @@ const PERIOD_OPTIONS = [
 export default function AdminOrdersScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
-  const [selectedCity, setSelectedCity] = useState('ALL');
-  const [selectedWard, setSelectedWard] = useState('ALL');
-  const [selectedCinemaId, setSelectedCinemaId] = useState('ALL');
   const [selectedMovieId, setSelectedMovieId] = useState('ALL');
   const [selectedPeriod, setSelectedPeriod] = useState('all');
 
@@ -37,86 +35,56 @@ export default function AdminOrdersScreen() {
   const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
   const movies = useMemo(() => moviesQuery.data || [], [moviesQuery.data]);
 
-  const availableCities = useMemo(
-    () =>
-      [...new Set(cinemas.map((c) => c.city).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, 'vi'),
-      ),
-    [cinemas],
-  );
-  const activeCity =
-    selectedCity !== 'ALL' && availableCities.includes(selectedCity) ? selectedCity : 'ALL';
-
-  const availableWards = useMemo(() => {
-    const cityCinemas =
-      activeCity === 'ALL' ? cinemas : cinemas.filter((c) => c.city === activeCity);
-    return [...new Set(cityCinemas.map((c) => c.ward).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'vi'),
-    );
-  }, [cinemas, activeCity]);
-  const activeWard =
-    selectedWard !== 'ALL' && availableWards.includes(selectedWard) ? selectedWard : 'ALL';
-
-  const filteredCinemas = useMemo(
-    () =>
-      cinemas.filter((c) => {
-        if (activeCity !== 'ALL' && c.city !== activeCity) return false;
-        if (activeWard !== 'ALL' && c.ward !== activeWard) return false;
-        return true;
-      }),
-    [cinemas, activeCity, activeWard],
-  );
-  const activeCinemaId =
-    selectedCinemaId !== 'ALL' && filteredCinemas.some((c) => c.id === selectedCinemaId)
-      ? selectedCinemaId
-      : 'ALL';
+  const locationFilter = useCinemaFilter(cinemas, { allowAll: true });
 
   const activeMovieId =
-    selectedMovieId !== 'ALL' && movies.some((m) => m.id === selectedMovieId)
+    selectedMovieId !== 'ALL' && movies.some((movie) => movie.id === selectedMovieId)
       ? selectedMovieId
       : 'ALL';
 
   const hasFilters =
     Boolean(searchText.trim()) ||
-    activeCity !== 'ALL' ||
-    activeWard !== 'ALL' ||
-    activeCinemaId !== 'ALL' ||
+    locationFilter.hasLocationFilter ||
     activeMovieId !== 'ALL' ||
     selectedPeriod !== 'all';
 
   const ordersPath = useMemo(() => {
-    const query = [];
-    if (searchText.trim()) query.push('q=' + encodeURIComponent(searchText.trim()));
-    if (activeCinemaId !== 'ALL') {
-      query.push('cinemaId=' + encodeURIComponent(activeCinemaId));
-    } else {
-      if (activeCity !== 'ALL') query.push('city=' + encodeURIComponent(activeCity));
-      if (activeWard !== 'ALL') query.push('ward=' + encodeURIComponent(activeWard));
+    const queryParts = [];
+    if (searchText.trim()) {
+      queryParts.push('q=' + encodeURIComponent(searchText.trim()));
     }
-    if (activeMovieId !== 'ALL') query.push('movieId=' + encodeURIComponent(activeMovieId));
-    if (selectedPeriod !== 'all') query.push('period=' + encodeURIComponent(selectedPeriod));
-    return '/admin/orders' + (query.length ? '?' + query.join('&') : '');
-  }, [searchText, activeCity, activeWard, activeCinemaId, activeMovieId, selectedPeriod]);
+    if (locationFilter.activeCinemaId !== 'ALL') {
+      queryParts.push('cinemaId=' + encodeURIComponent(locationFilter.activeCinemaId));
+    } else {
+      if (locationFilter.activeCity !== 'ALL') {
+        queryParts.push('city=' + encodeURIComponent(locationFilter.activeCity));
+      }
+      if (locationFilter.activeWard !== 'ALL') {
+        queryParts.push('ward=' + encodeURIComponent(locationFilter.activeWard));
+      }
+    }
+    if (activeMovieId !== 'ALL') {
+      queryParts.push('movieId=' + encodeURIComponent(activeMovieId));
+    }
+    if (selectedPeriod !== 'all') {
+      queryParts.push('period=' + encodeURIComponent(selectedPeriod));
+    }
+    return '/admin/orders' + (queryParts.length ? '?' + queryParts.join('&') : '');
+  }, [
+    searchText,
+    locationFilter.activeCity,
+    locationFilter.activeWard,
+    locationFilter.activeCinemaId,
+    activeMovieId,
+    selectedPeriod,
+  ]);
 
   const ordersQuery = useFetch(ordersPath, []);
   const orders = ordersQuery.data || [];
 
-  function handleCityChange(nextCity) {
-    setSelectedCity(nextCity);
-    setSelectedWard('ALL');
-    setSelectedCinemaId('ALL');
-  }
-
-  function handleWardChange(nextWard) {
-    setSelectedWard(nextWard);
-    setSelectedCinemaId('ALL');
-  }
-
   function handleResetFilters() {
     setSearchText('');
-    setSelectedCity('ALL');
-    setSelectedWard('ALL');
-    setSelectedCinemaId('ALL');
+    locationFilter.resetLocation();
     setSelectedMovieId('ALL');
     setSelectedPeriod('all');
   }
@@ -128,7 +96,7 @@ export default function AdminOrdersScreen() {
         subtitle="Danh sách đơn vé đã thanh toán"
         right={
           hasFilters ? (
-            <Pressable onPress={handleResetFilters} style={styles.resetBtn}>
+            <Pressable onPress={handleResetFilters} style={styles.resetButton}>
               <AppText style={{ fontSize: 11, color: colors.amber, fontFamily: 'BeVietnamMedium' }}>
                 Đặt lại
               </AppText>
@@ -148,50 +116,37 @@ export default function AdminOrdersScreen() {
         <View style={styles.filterGrid}>
           <SelectField
             label="Tỉnh / Thành phố"
-            value={activeCity}
-            options={[
-              { value: 'ALL', label: 'Tất cả tỉnh/thành' },
-              ...availableCities.map((city) => ({ value: city, label: city })),
-            ]}
-            onChange={handleCityChange}
-            style={styles.filterCol}
+            value={locationFilter.activeCity}
+            options={locationFilter.cityOptions}
+            onChange={locationFilter.handleCityChange}
+            style={styles.filterColumn}
           />
           <SelectField
             label="Phường / Xã"
-            value={activeWard}
-            options={[
-              { value: 'ALL', label: 'Tất cả phường' },
-              ...availableWards.map((ward) => ({ value: ward, label: ward })),
-            ]}
-            onChange={handleWardChange}
-            style={styles.filterCol}
+            value={locationFilter.activeWard}
+            options={locationFilter.wardOptions}
+            onChange={locationFilter.handleWardChange}
+            style={styles.filterColumn}
           />
         </View>
 
         <View style={styles.filterGrid}>
           <SelectField
             label="Chi nhánh"
-            value={activeCinemaId}
-            options={[
-              { value: 'ALL', label: 'Tất cả chi nhánh' },
-              ...filteredCinemas.map((c) => ({
-                value: c.id,
-                label: c.name,
-                subtitle: [c.ward, c.city].filter(Boolean).join(', '),
-              })),
-            ]}
-            onChange={setSelectedCinemaId}
-            style={styles.filterCol}
+            value={locationFilter.activeCinemaId}
+            options={locationFilter.cinemaOptions}
+            onChange={locationFilter.handleCinemaChange}
+            style={styles.filterColumn}
           />
           <SelectField
             label="Bộ phim"
             value={activeMovieId}
             options={[
               { value: 'ALL', label: 'Tất cả phim' },
-              ...movies.map((m) => ({ value: m.id, label: m.title })),
+              ...movies.map((movie) => ({ value: movie.id, label: movie.title })),
             ]}
             onChange={setSelectedMovieId}
-            style={styles.filterCol}
+            style={styles.filterColumn}
           />
         </View>
 
@@ -252,7 +207,7 @@ export default function AdminOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  resetBtn: {
+  resetButton: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 7,
@@ -264,7 +219,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  filterCol: {
+  filterColumn: {
     flex: 1,
     marginBottom: 10,
   },

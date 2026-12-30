@@ -20,13 +20,14 @@ export function validate(schema, input) {
 // Middleware xử lý lỗi tập trung của Express
 export function errorHandler(error, req, res, _next) {
   if (error instanceof ApiError) {
-    return res.status(error.status).json({
-      error: {
-        code: error.code,
-        message: error.message,
-        ...(error.details ? { details: error.details } : {}),
-      },
-    });
+    const errorBody = {
+      code: error.code,
+      message: error.message,
+    };
+    if (error.details) {
+      errorBody.details = error.details;
+    }
+    return res.status(error.status).json({ error: errorBody });
   }
 
   // Lỗi trùng dữ liệu duy nhất (email, tên phòng, ...)
@@ -36,18 +37,6 @@ export function errorHandler(error, req, res, _next) {
         code: 'CONFLICT',
         message: 'Dữ liệu này đã tồn tại trong hệ thống.',
       },
-    });
-  }
-
-  if (error?.type === 'entity.parse.failed') {
-    return res.status(400).json({
-      error: { code: 'INVALID_JSON', message: 'Dữ liệu JSON không hợp lệ.' },
-    });
-  }
-
-  if (error?.type === 'entity.too.large') {
-    return res.status(413).json({
-      error: { code: 'PAYLOAD_TOO_LARGE', message: 'Dữ liệu tải lên quá lớn.' },
     });
   }
 

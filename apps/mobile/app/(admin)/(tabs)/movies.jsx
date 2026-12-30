@@ -136,11 +136,7 @@ export default function AdminMoviesScreen() {
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       >
-        <FormInput
-          label="Tên phim hoặc thể loại"
-          value={searchText}
-          onChangeText={setSearchText}
-        />
+        <FormInput label="Tên phim hoặc thể loại" value={searchText} onChangeText={setSearchText} />
         <AppButton title="Xem kết quả" onPress={() => setShowSearchModal(false)} />
       </BottomSheet>
 

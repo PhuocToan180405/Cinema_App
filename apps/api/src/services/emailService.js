@@ -50,7 +50,6 @@ export function createEmailService(config) {
         otpCode,
         otpPurpose: purpose,
         otpExpiresAt,
-        otpAttempts: 0,
       },
     });
 
@@ -72,15 +71,11 @@ export function createEmailService(config) {
       return false;
     }
 
-    if (!user.otpExpiresAt || user.otpExpiresAt <= new Date() || user.otpAttempts >= 5) {
+    if (!user.otpExpiresAt || user.otpExpiresAt <= new Date()) {
       return false;
     }
 
     if (user.otpCode !== inputCode.trim()) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { otpAttempts: { increment: 1 } },
-      });
       return false;
     }
 
@@ -91,7 +86,6 @@ export function createEmailService(config) {
         otpCode: null,
         otpPurpose: null,
         otpExpiresAt: null,
-        otpAttempts: 0,
       },
     });
     return true;

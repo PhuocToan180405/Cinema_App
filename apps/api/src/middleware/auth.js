@@ -25,7 +25,11 @@ export function requireAuth(prisma, { allowUnverified = false } = {}) {
     });
 
     if (!dbUser) {
-      throw new ApiError(401, 'SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      throw new ApiError(
+        401,
+        'SESSION_EXPIRED',
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      );
     }
 
     if (!dbUser.isActive) {
@@ -34,7 +38,11 @@ export function requireAuth(prisma, { allowUnverified = false } = {}) {
 
     const user = formatPublicUser(dbUser);
     if (!allowUnverified && user.requiresEmailVerification) {
-      throw new ApiError(403, 'EMAIL_VERIFICATION_REQUIRED', 'Vui lòng nhập mã OTP xác minh email.');
+      throw new ApiError(
+        403,
+        'EMAIL_VERIFICATION_REQUIRED',
+        'Vui lòng nhập mã OTP xác minh email.',
+      );
     }
 
     req.auth = { user };

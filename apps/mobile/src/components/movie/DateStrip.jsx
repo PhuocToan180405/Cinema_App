@@ -15,11 +15,17 @@ export function DateStrip({ dates = getUpcomingDates(), selectedDate, onSelectDa
       contentContainerStyle={{ gap: 8, paddingBottom: 3 }}
     >
       {dates.map((dateKey) => {
-        const dateObj = new Date(dateKey + 'T12:00:00+07:00');
-        const weekday = dateObj.getUTCDay();
+        const dateObject = new Date(dateKey + 'T12:00:00+07:00');
+        const weekday = dateObject.getUTCDay();
         const isToday = dateKey === todayKey;
         const isSelected = dateKey === selectedDate;
-        const dayLabel = isToday ? 'Hôm nay' : weekday === 0 ? 'CN' : 'Th ' + (weekday + 1);
+
+        let dayLabel = 'Th ' + (weekday + 1);
+        if (isToday) {
+          dayLabel = 'Hôm nay';
+        } else if (weekday === 0) {
+          dayLabel = 'CN';
+        }
 
         return (
           <Pressable
@@ -41,7 +47,7 @@ export function DateStrip({ dates = getUpcomingDates(), selectedDate, onSelectDa
                 color: isSelected ? '#211a13' : colors.text,
               }}
             >
-              {dateObj.getUTCDate()}
+              {dateObject.getUTCDate()}
             </AppText>
           </Pressable>
         );

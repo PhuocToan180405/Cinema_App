@@ -1,13 +1,10 @@
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
-import { z } from 'zod';
 import QRCode from 'qrcode';
 import { holdSeatsSchema } from '@cinema/contracts/booking.js';
 import { requireAuth, requireRoles } from '../../middleware/auth.js';
 import { ApiError, validate } from '../../middleware/errorHandler.js';
 import { expireOverdueOrders, getOrderDetails } from '../../services/bookingService.js';
-
-const uuidSchema = z.string().uuid('Mã đơn không hợp lệ.');
 
 // Các route đặt ghế, xem đơn, hủy đơn và lấy vé QR của Khách hàng
 export function createOrderRoutes(prisma, { notifySeatsChanged }) {
@@ -171,7 +168,7 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
 
   // Chi tiết 1 đơn đặt vé
   router.get('/orders/:id', ...requireCustomer, async (req, res) => {
-    const orderId = validate(uuidSchema, req.params.id);
+    const orderId = Number(req.params.id);
     await expireOverdueOrders(prisma, notifySeatsChanged);
     const orderData = await getOrderDetails(prisma, orderId, req.auth.user.id);
     res.json({ data: orderData });
@@ -179,7 +176,7 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
 
   // Hủy đơn đang giữ ghế
   router.post('/orders/:id/cancel', ...requireCustomer, async (req, res) => {
-    const orderId = validate(uuidSchema, req.params.id);
+    const orderId = Number(req.params.id);
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
     const order = await prisma.order.findFirst({
@@ -214,7 +211,7 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
 
   // Lấy danh sách vé điện tử kèm hình mã QR
   router.get('/orders/:id/tickets', ...requireCustomer, async (req, res) => {
-    const orderId = validate(uuidSchema, req.params.id);
+    const orderId = Number(req.params.id);
 
     const order = await prisma.order.findFirst({
       where: { id: orderId, userId: req.auth.user.id },

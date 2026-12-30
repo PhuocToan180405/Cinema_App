@@ -16,7 +16,12 @@ export function AppButton({
   style,
 }) {
   const isDisabled = disabled || loading;
-  const iconColor = disabled ? '#8c919c' : secondary ? colors.text : '#1c1710';
+  let iconColor = '#1c1710';
+  if (disabled) {
+    iconColor = '#8c919c';
+  } else if (secondary) {
+    iconColor = colors.text;
+  }
 
   return (
     <Pressable

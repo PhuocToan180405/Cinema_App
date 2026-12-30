@@ -29,14 +29,21 @@ async function uploadToCloudinary(imageBuffer, config) {
 
   if (!response.ok || !data?.secure_url) {
     console.error('Lỗi upload Cloudinary:', data);
-    throw new ApiError(502, 'MEDIA_UPLOAD_FAILED', 'Không tải được ảnh lên Cloudinary. Kiểm tra lại khóa trong .env.');
+    throw new ApiError(
+      502,
+      'MEDIA_UPLOAD_FAILED',
+      'Không tải được ảnh lên Cloudinary. Kiểm tra lại khóa trong .env.',
+    );
   }
 
   return { posterPath: data.secure_url };
 }
 
 // Xử lý ảnh base64: nếu đã điền đủ khóa Cloudinary thì đẩy lên Cloudinary, ngược lại lưu cục bộ
-export async function savePosterImage(base64String, { uploadDir = DEFAULT_UPLOAD_DIR, config = {} } = {}) {
+export async function savePosterImage(
+  base64String,
+  { uploadDir = DEFAULT_UPLOAD_DIR, config = {} } = {},
+) {
   if (!base64String || typeof base64String !== 'string') {
     throw new ApiError(400, 'INVALID_IMAGE', 'Vui lòng chọn ảnh hợp lệ.');
   }

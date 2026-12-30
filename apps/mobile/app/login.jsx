@@ -30,8 +30,10 @@ export default function LoginScreen() {
       const credentials = {
         email: email.trim(),
         password,
-        ...(mode === 'register' ? { name: name.trim() } : {}),
       };
+      if (mode === 'register') {
+        credentials.name = name.trim();
+      }
 
       const result = await signIn(mode, credentials);
       setPassword('');
@@ -94,7 +96,7 @@ export default function LoginScreen() {
               {mode === 'register' ? 'Một chỗ dành cho bạn.' : 'Sẵn sàng cho\nmột buổi tối hay?'}
             </AppText>
             <AppText style={{ fontSize: 12, color: colors.muted, textAlign: 'center' }}>
-              Đăng nhập để đặt vé, nhận mã QR và lưu phim yêu thích.
+              Đăng nhập để đặt vé, nhận mã QR và xem lại lịch sử đặt vé.
             </AppText>
           </View>
 

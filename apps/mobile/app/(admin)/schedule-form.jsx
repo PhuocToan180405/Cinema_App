@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { showtimeSchema } from '@cinema/contracts/catalog';
 import { useFetch } from '../../src/hooks/useFetch';
+import { useCinemaFilter } from '../../src/hooks/useCinemaFilter';
 import { commonStyles } from '../../src/theme/colors';
 import { formatTime, getDayKey } from '../../src/utils/format';
 import { AppText } from '../../src/components/common/AppText';
@@ -32,11 +33,15 @@ function ScheduleEditor({ existingShowtime, params }) {
 
   const cinemas = useMemo(() => cinemasQuery.data || [], [cinemasQuery.data]);
   const movies = useMemo(() => moviesQuery.data || [], [moviesQuery.data]);
-  const initialCinemaId = existingShowtime?.cinemaId || params.cinemaId || '';
+  const initialCinemaId =
+    existingShowtime?.cinemaId || (params.cinemaId ? Number(params.cinemaId) : '');
 
-  const [selectedCity, setSelectedCity] = useState(null);
-  const [selectedWard, setSelectedWard] = useState('ALL');
-  const [cinemaId, setCinemaId] = useState(initialCinemaId);
+  const locationFilter = useCinemaFilter(cinemas, {
+    allowAll: false,
+    initialCinemaId,
+    includeAddressInSubtitle: true,
+  });
+
   const [movieId, setMovieId] = useState(existingShowtime?.movieId || '');
   const [roomId, setRoomId] = useState(existingShowtime?.auditoriumId || '');
   const [date, setDate] = useState(
@@ -50,68 +55,31 @@ function ScheduleEditor({ existingShowtime, params }) {
   const [couplePrice, setCouplePrice] = useState(String(existingShowtime?.couplePrice || 200000));
   const [pendingStatusAction, setPendingStatusAction] = useState('');
 
-  // Tự nhận diện Tỉnh/Thành phố từ chi nhánh truyền vào (chỉ hiển thị nơi có chi nhánh)
-  const initialCinemaObj = useMemo(
-    () => cinemas.find((c) => c.id === initialCinemaId) || null,
-    [cinemas, initialCinemaId],
-  );
-
-  const availableCities = useMemo(
-    () =>
-      [...new Set(cinemas.map((c) => c.city).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, 'vi'),
-      ),
-    [cinemas],
-  );
-  const activeCity =
-    selectedCity !== null ? selectedCity : initialCinemaObj?.city || availableCities[0] || '';
-
-  const availableWards = useMemo(() => {
-    const cityCinemas = cinemas.filter((c) => !activeCity || c.city === activeCity);
-    return [...new Set(cityCinemas.map((c) => c.ward).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'vi'),
-    );
-  }, [cinemas, activeCity]);
-  const activeWard =
-    selectedWard !== 'ALL' && availableWards.includes(selectedWard) ? selectedWard : 'ALL';
-
-  const filteredCinemas = useMemo(
-    () =>
-      cinemas.filter((c) => {
-        if (activeCity && c.city !== activeCity) return false;
-        if (activeWard !== 'ALL' && c.ward !== activeWard) return false;
-        return true;
-      }),
-    [cinemas, activeCity, activeWard],
-  );
-
-  const activeCinemaId = filteredCinemas.some((c) => c.id === cinemaId)
-    ? cinemaId
-    : filteredCinemas[0]?.id || '';
-
   const roomsQuery = useFetch(
-    activeCinemaId ? '/admin/cinemas/' + activeCinemaId + '/auditoriums' : null,
+    locationFilter.activeCinemaId
+      ? '/admin/cinemas/' + locationFilter.activeCinemaId + '/auditoriums'
+      : null,
     [],
   );
   const rooms = roomsQuery.data || [];
-  const selectedRoom = rooms.find((item) => item.id === roomId) || null;
-  const goBackToSchedule = () => router.replace('/(admin)/(tabs)/dashboard');
+  const selectedRoom = rooms.find((room) => room.id === roomId) || null;
+
+  function goBackToSchedule() {
+    router.replace('/(admin)/(tabs)/dashboard');
+  }
 
   function handleCityChange(nextCity) {
-    setSelectedCity(nextCity);
-    setSelectedWard('ALL');
-    setCinemaId('');
+    locationFilter.handleCityChange(nextCity);
     setRoomId('');
   }
 
   function handleWardChange(nextWard) {
-    setSelectedWard(nextWard);
-    setCinemaId('');
+    locationFilter.handleWardChange(nextWard);
     setRoomId('');
   }
 
   function handleCinemaChange(nextCinemaId) {
-    setCinemaId(nextCinemaId);
+    locationFilter.handleCinemaChange(nextCinemaId);
     setRoomId('');
   }
 
@@ -143,6 +111,13 @@ function ScheduleEditor({ existingShowtime, params }) {
     });
   }
 
+  let statusConfirmMessage = 'Mở bán lại suất chiếu này?';
+  if (pendingStatusAction === 'CANCELLED') {
+    statusConfirmMessage = 'Suất chiếu sẽ bị hủy và các ghế sẽ được mở lại.';
+  } else if (pendingStatusAction === 'STOPPED') {
+    statusConfirmMessage = 'Tạm ngừng bán vé cho suất chiếu này?';
+  }
+
   return (
     <>
       <SelectField
@@ -150,10 +125,10 @@ function ScheduleEditor({ existingShowtime, params }) {
         value={movieId}
         placeholder="Chọn phim"
         searchable
-        options={movies.map((m) => ({
-          value: m.id,
-          label: m.title,
-          subtitle: `${m.durationMinutes} phút · ${MOVIE_STATUS_LABELS[m.status] || m.status}`,
+        options={movies.map((movie) => ({
+          value: movie.id,
+          label: movie.title,
+          subtitle: `${movie.durationMinutes} phút · ${MOVIE_STATUS_LABELS[movie.status] || movie.status}`,
         }))}
         onChange={setMovieId}
       />
@@ -162,39 +137,32 @@ function ScheduleEditor({ existingShowtime, params }) {
         <SelectField
           style={{ flex: 1 }}
           label="Tỉnh / Thành phố"
-          value={activeCity}
-          options={availableCities.map((city) => ({ value: city, label: city }))}
+          value={locationFilter.activeCity}
+          options={locationFilter.cityOptions}
           onChange={handleCityChange}
         />
         <SelectField
           style={{ flex: 1 }}
           label="Phường / Xã"
-          value={activeWard}
-          options={[
-            { value: 'ALL', label: 'Tất cả phường' },
-            ...availableWards.map((ward) => ({ value: ward, label: ward })),
-          ]}
+          value={locationFilter.activeWard}
+          options={locationFilter.wardOptions}
           onChange={handleWardChange}
         />
       </FormRow>
 
       <SelectField
         label="Chi nhánh"
-        value={activeCinemaId}
-        options={filteredCinemas.map((item) => ({
-          value: item.id,
-          label: item.name,
-          subtitle: [item.address, item.ward, item.city].filter(Boolean).join(', '),
-        }))}
+        value={locationFilter.activeCinemaId}
+        options={locationFilter.cinemaOptions}
         onChange={handleCinemaChange}
       />
 
       <SelectField
         label="Phòng chiếu"
         value={roomId}
-        options={rooms.map((item) => ({
-          value: item.id,
-          label: item.name + (item.hasCoupleRow ? ' (Có ghế đôi)' : ''),
+        options={rooms.map((room) => ({
+          value: room.id,
+          label: room.name + (room.hasCoupleRow ? ' (Có ghế đôi)' : ''),
         }))}
         onChange={setRoomId}
       />
@@ -222,7 +190,7 @@ function ScheduleEditor({ existingShowtime, params }) {
           label="Định dạng"
           value={format}
           options={['2D · Phụ đề', '2D · Lồng tiếng', '3D · Phụ đề', '3D · Lồng tiếng'].map(
-            (item) => ({ value: item, label: item }),
+            (formatOption) => ({ value: formatOption, label: formatOption }),
           )}
           onChange={setFormat}
         />
@@ -288,13 +256,7 @@ function ScheduleEditor({ existingShowtime, params }) {
         onClose={() => setPendingStatusAction('')}
       >
         <View style={{ gap: 14 }}>
-          <MessageBox>
-            {pendingStatusAction === 'CANCELLED'
-              ? 'Suất chiếu sẽ bị hủy và các ghế sẽ được mở lại.'
-              : pendingStatusAction === 'STOPPED'
-                ? 'Tạm ngừng bán vé cho suất chiếu này?'
-                : 'Mở bán lại suất chiếu này?'}
-          </MessageBox>
+          <MessageBox>{statusConfirmMessage}</MessageBox>
           <AppButton
             title="Xác nhận"
             loading={formSubmit.submitting}

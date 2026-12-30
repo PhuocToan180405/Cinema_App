@@ -9,32 +9,29 @@ datasource db {
 
 // 1. Người dùng (gồm vai trò, phiên đăng nhập và mã OTP)
 model User {
-  id                        String    @id @default(uuid()) @db.VarChar(36)
-  email                     String    @unique @db.VarChar(191)
-  name                      String    @db.VarChar(150)
-  passwordHash              String    @map("password_hash") @db.VarChar(255)
-  roles                     String    @default("CUSTOMER") @db.VarChar(60)
-  isActive                  Boolean   @default(true) @map("is_active")
-  emailVerifiedAt           DateTime? @map("email_verified_at")
-  emailVerificationRequired Boolean   @default(false) @map("email_verification_required")
-  accessTokenHash           String?   @unique @map("access_token_hash") @db.VarChar(128)
-  tokenExpiresAt            DateTime? @map("token_expires_at")
-  otpCode                   String?   @map("otp_code") @db.VarChar(10)
-  otpPurpose                String?   @map("otp_purpose") @db.VarChar(30)
-  otpExpiresAt              DateTime? @map("otp_expires_at")
-  otpAttempts               Int       @default(0) @map("otp_attempts")
-  createdAt                 DateTime  @default(now()) @map("created_at")
-  updatedAt                 DateTime  @default(now()) @map("updated_at")
-  orders                    Order[]
-  checkedTickets            Ticket[]  @relation("TicketCheckedBy")
+  id              Int       @id @default(autoincrement())
+  email           String    @unique @db.VarChar(191)
+  name            String    @db.VarChar(150)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  roles           String    @default("CUSTOMER") @db.VarChar(60)
+  isActive        Boolean   @default(true) @map("is_active")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  accessTokenHash String?   @unique @map("access_token_hash") @db.VarChar(128)
+  tokenExpiresAt  DateTime? @map("token_expires_at")
+  otpCode         String?   @map("otp_code") @db.VarChar(10)
+  otpPurpose      String?   @map("otp_purpose") @db.VarChar(30)
+  otpExpiresAt    DateTime? @map("otp_expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @map("updated_at")
+  orders          Order[]
+  checkedTickets  Ticket[]  @relation("TicketCheckedBy")
 
   @@map("users")
 }
 
 // 2. Rạp chiếu phim
 model Cinema {
-  id          String       @id @default(uuid()) @db.VarChar(36)
-  slug        String       @unique @db.VarChar(120)
+  id          Int          @id @default(autoincrement())
   name        String       @db.VarChar(150)
   address     String       @db.VarChar(255)
   ward        String       @default("") @db.VarChar(120)
@@ -48,8 +45,8 @@ model Cinema {
 
 // 3. Phòng chiếu trong mỗi rạp
 model Auditorium {
-  id        String     @id @default(uuid()) @db.VarChar(36)
-  cinemaId  String     @map("cinema_id") @db.VarChar(36)
+  id        Int        @id @default(autoincrement())
+  cinemaId  Int        @map("cinema_id")
   name      String     @db.VarChar(100)
   isActive  Boolean    @default(true) @map("is_active")
   cinema    Cinema     @relation(fields: [cinemaId], references: [id])
@@ -62,8 +59,8 @@ model Auditorium {
 
 // 4. Sơ đồ ghế của từng phòng (ghế thường & ghế đôi hàng cuối)
 model Seat {
-  id            String         @id @default(uuid()) @db.VarChar(36)
-  auditoriumId  String         @map("auditorium_id") @db.VarChar(36)
+  id            Int            @id @default(autoincrement())
+  auditoriumId  Int            @map("auditorium_id")
   rowLabel      String         @map("row_label") @db.VarChar(10)
   seatNumber    Int            @map("seat_number")
   type          String         @db.VarChar(20)
@@ -77,8 +74,7 @@ model Seat {
 
 // 5. Danh sách phim
 model Movie {
-  id              String     @id @default(uuid()) @db.VarChar(36)
-  slug            String     @unique @db.VarChar(120)
+  id              Int        @id @default(autoincrement())
   title           String     @db.VarChar(200)
   description     String     @db.Text
   genre           String     @db.VarChar(100)
@@ -99,16 +95,16 @@ model Movie {
 
 // 6. Suất chiếu phim
 model Showtime {
-  id            String         @id @default(uuid()) @db.VarChar(36)
-  movieId       String         @map("movie_id") @db.VarChar(36)
-  auditoriumId  String         @map("auditorium_id") @db.VarChar(36)
+  id            Int            @id @default(autoincrement())
+  movieId       Int            @map("movie_id")
+  auditoriumId  Int            @map("auditorium_id")
   startsAt      DateTime       @map("starts_at")
   endsAt        DateTime       @map("ends_at")
   cleaningUntil DateTime       @map("cleaning_until")
   format        String         @default("2D · Phụ đề") @db.VarChar(60)
   status        String         @default("ON_SALE") @db.VarChar(20)
   standardPrice Int            @map("standard_price")
-  vipPrice      Int            @map("vip_price")
+  couplePrice   Int            @map("couple_price")
   movie         Movie          @relation(fields: [movieId], references: [id])
   auditorium    Auditorium     @relation(fields: [auditoriumId], references: [id])
   showtimeSeats ShowtimeSeat[]
@@ -122,11 +118,11 @@ model Showtime {
 
 // 7. Trạng thái ghế (trống / đang giữ / đã bán) theo từng suất chiếu
 model ShowtimeSeat {
-  showtimeId String   @map("showtime_id") @db.VarChar(36)
-  seatId     String   @map("seat_id") @db.VarChar(36)
+  showtimeId Int      @map("showtime_id")
+  seatId     Int      @map("seat_id")
   price      Int
   status     String   @default("AVAILABLE") @db.VarChar(20)
-  orderId    String?  @map("order_id") @db.VarChar(36)
+  orderId    Int?     @map("order_id")
   showtime   Showtime @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
   seat       Seat     @relation(fields: [seatId], references: [id])
   order      Order?   @relation(fields: [orderId], references: [id])
@@ -137,15 +133,14 @@ model ShowtimeSeat {
 
 // 8. Đơn đặt vé (gồm luôn thông tin thanh toán VNPAY Sandbox)
 model Order {
-  id              String         @id @default(uuid()) @db.VarChar(36)
+  id              Int            @id @default(autoincrement())
   code            String         @unique @db.VarChar(40)
-  userId          String         @map("user_id") @db.VarChar(36)
-  showtimeId      String         @map("showtime_id") @db.VarChar(36)
-  cinemaId        String         @map("cinema_id") @db.VarChar(36)
+  userId          Int            @map("user_id")
+  showtimeId      Int            @map("showtime_id")
+  cinemaId        Int            @map("cinema_id")
   status          String         @default("PENDING_PAYMENT") @db.VarChar(30)
   expiresAt       DateTime       @map("expires_at")
   total           Int
-  currency        String         @default("VND") @db.VarChar(10)
   snapshot        Json
   paymentProvider String?        @map("payment_provider") @db.VarChar(30)
   paymentCode     BigInt?        @unique @map("payment_code")
@@ -167,16 +162,16 @@ model Order {
 
 // 9. Vé điện tử QR theo từng ghế (gồm luôn trạng thái nhân viên soát vé)
 model Ticket {
-  id          String    @id @default(uuid()) @db.VarChar(36)
-  orderId     String    @map("order_id") @db.VarChar(36)
-  showtimeId  String    @map("showtime_id") @db.VarChar(36)
-  seatId      String    @map("seat_id") @db.VarChar(36)
+  id          Int       @id @default(autoincrement())
+  orderId     Int       @map("order_id")
+  showtimeId  Int       @map("showtime_id")
+  seatId      Int       @map("seat_id")
   label       String    @db.VarChar(20)
   seatType    String    @map("seat_type") @db.VarChar(20)
   price       Int
   code        String    @unique @db.VarChar(40)
   status      String    @default("PENDING") @db.VarChar(20)
-  checkedInBy String?   @map("checked_in_by") @db.VarChar(36)
+  checkedInBy Int?      @map("checked_in_by")
   checkedInAt DateTime? @map("checked_in_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -190,12 +185,10 @@ model Ticket {
 
 // 10. Banner sự kiện & ưu đãi trên Trang chủ
 model CinemaEvent {
-  id          String   @id @default(uuid()) @db.VarChar(36)
-  title       String   @db.VarChar(200)
-  description String   @db.Text
-  imagePath   String   @map("image_path") @db.VarChar(500)
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id        Int      @id @default(autoincrement())
+  imagePath String   @map("image_path") @db.VarChar(500)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("cinema_events")
 }

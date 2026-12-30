@@ -1,11 +1,7 @@
 import { Router } from 'express';
-import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
 import { movieSchema } from '@cinema/contracts/catalog.js';
 import { ApiError, validate } from '../../middleware/errorHandler.js';
 import { savePosterImage } from '../../services/uploadService.js';
-
-const uuidSchema = z.string().uuid('Mã phim không hợp lệ.');
 
 // Quản lý phim và tải ảnh poster/banner lên Cloudinary
 export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
@@ -32,7 +28,7 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
   });
 
   router.get('/admin/movies/:id', async (req, res) => {
-    const movieId = validate(uuidSchema, req.params.id);
+    const movieId = Number(req.params.id);
     const movie = await prisma.movie.findUnique({ where: { id: movieId } });
     if (!movie) {
       throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy phim.');
@@ -44,7 +40,6 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
     const input = validate(movieSchema, req.body);
     const movie = await prisma.movie.create({
       data: {
-        slug: 'movie-' + randomUUID(),
         title: input.title,
         description: input.description,
         genre: input.genre,
@@ -63,7 +58,7 @@ export function createAdminMovieRoutes(prisma, { uploadDir, config }) {
   });
 
   router.patch('/admin/movies/:id', async (req, res) => {
-    const movieId = validate(uuidSchema, req.params.id);
+    const movieId = Number(req.params.id);
     const existing = await prisma.movie.findUnique({ where: { id: movieId } });
     if (!existing) {
       throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy phim.');

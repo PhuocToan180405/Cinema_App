@@ -65,12 +65,5 @@ export function createApplication({ prisma, config }) {
   });
   app.use(errorHandler);
 
-  async function close() {
-    await new Promise((resolve) => io.close(resolve));
-    if (httpServer.listening) {
-      await new Promise((resolve) => httpServer.close(resolve));
-    }
-  }
-
-  return { app, server: httpServer, io, close };
+  return { app, server: httpServer, io };
 }

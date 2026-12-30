@@ -19,26 +19,32 @@ export function CinemaPickerModal({
   const [selectedWard, setSelectedWard] = useState('Tất cả');
   const [searchText, setSearchText] = useState('');
 
-  const cities = useMemo(
-    () => ['Tất cả', ...new Set(cinemas.map((c) => c.city).filter(Boolean))],
-    [cinemas],
-  );
+  const cities = useMemo(() => {
+    const cityNames = cinemas.map((cinema) => cinema.city).filter(Boolean);
+    const uniqueCities = Array.from(new Set(cityNames));
+    return ['Tất cả', ...uniqueCities];
+  }, [cinemas]);
 
   const wards = useMemo(() => {
-    const inCity =
-      selectedCity === 'Tất cả' ? cinemas : cinemas.filter((c) => c.city === selectedCity);
-    const list = [...new Set(inCity.map((c) => c.ward).filter(Boolean))];
-    return list.length > 0 ? ['Tất cả', ...list] : [];
+    let cinemasInCity = cinemas;
+    if (selectedCity !== 'Tất cả') {
+      cinemasInCity = cinemas.filter((cinema) => cinema.city === selectedCity);
+    }
+    const wardNames = cinemasInCity.map((cinema) => cinema.ward).filter(Boolean);
+    const uniqueWards = Array.from(new Set(wardNames));
+    if (uniqueWards.length === 0) return [];
+    return ['Tất cả', ...uniqueWards];
   }, [cinemas, selectedCity]);
 
   const filteredCinemas = useMemo(() => {
     const keyword = searchText.trim().toLowerCase();
-    return cinemas.filter((c) => {
-      if (selectedCity !== 'Tất cả' && c.city !== selectedCity) return false;
-      if (selectedWard !== 'Tất cả' && c.ward !== selectedWard) return false;
+    return cinemas.filter((cinema) => {
+      if (selectedCity !== 'Tất cả' && cinema.city !== selectedCity) return false;
+      if (selectedWard !== 'Tất cả' && cinema.ward !== selectedWard) return false;
       if (keyword) {
-        const hay = `${c.name} ${c.address} ${c.ward || ''} ${c.city}`.toLowerCase();
-        if (!hay.includes(keyword)) return false;
+        const searchableText =
+          `${cinema.name} ${cinema.address} ${cinema.ward || ''} ${cinema.city}`.toLowerCase();
+        if (!searchableText.includes(keyword)) return false;
       }
       return true;
     });

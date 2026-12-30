@@ -6,7 +6,6 @@ import { createDatabase } from '../../apps/api/src/database.js';
 import { DEFAULT_UPLOAD_DIR } from '../../apps/api/src/services/uploadService.js';
 import { hashPassword } from '../../apps/api/src/routes/auth.routes.js';
 
-const LEGACY_PLACEHOLDER_SLUGS = ['sand', 'stars', 'forest', 'green', 'ocean'];
 const SEED_BANNERS_DIR = fileURLToPath(new URL('./banners/', import.meta.url));
 
 // 3 ảnh banner thiết kế sẵn 16:9 (tự động chép sang thư mục media khi seed)
@@ -19,7 +18,6 @@ const BANNER_IMAGES = {
 // 10 bộ phim thật với poster TMDB chất lượng cao, trailer YouTube chính chủ, đạo diễn & dàn diễn viên thật
 const SAMPLE_MOVIES = [
   {
-    slug: 'dune-part-two',
     title: 'Dune: Hành Tinh Cát – Phần 2',
     description:
       'Paul Atreides sát cánh cùng Chani và tộc người Fremen trên sa mạc Arrakis để trả thù những kẻ đã hủy diệt gia tộc mình. Đứng giữa tình yêu và vận mệnh vũ trụ, anh phải ngăn chặn tương lai thảm khốc mà chỉ mình anh nhìn thấy.',
@@ -35,7 +33,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 0,
   },
   {
-    slug: 'inside-out-2',
     title: 'Những Mảnh Ghép Cảm Xúc 2',
     description:
       'Bước vào tuổi dậy thì, trung tâm điều khiển cảm xúc trong đầu cô bé Riley bất ngờ bị xáo trộn khi hàng loạt cảm xúc mới xuất hiện: Lo Âu, Ganh Tị, Xấu Hổ và Chán Nản. Vui Vẻ cùng các cảm xúc cũ phải tìm cách hòa hợp để giúp Riley trưởng thành.',
@@ -51,7 +48,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 1,
   },
   {
-    slug: 'deadpool-wolverine',
     title: 'Deadpool & Wolverine',
     description:
       'Khi thế giới thân yêu đứng trước nguy cơ bị xóa sổ bởi tổ chức TVA, Wade Wilson buộc phải thuyết phục một phiên bản Wolverine bất đắc dĩ cùng hợp tác trong chuyến phiêu lưu đa vũ trụ hỗn loạn, mãn nhãn và đậm chất châm biếm.',
@@ -67,7 +63,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 2,
   },
   {
-    slug: 'oppenheimer',
     title: 'Oppenheimer',
     description:
       'Tác phẩm đoạt 7 giải Oscar tái hiện cuộc đời nhà vật lý lý thuyết J. Robert Oppenheimer — người đứng đầu Dự án Manhattan chế tạo quả bom nguyên tử đầu tiên trong lịch sử, cùng những giằng xé lương tâm và phiên điều trần chính trị nghẹt thở.',
@@ -83,7 +78,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 3,
   },
   {
-    slug: 'spider-verse',
     title: 'Người Nhện: Du Hành Vũ Trụ Nhện',
     description:
       'Tái ngộ Gwen Stacy, chàng thiếu niên Miles Morales bị cuốn vào Đa Vũ Trụ nơi hội tụ hàng trăm Người Nhện tinh nhuệ. Khi các anh hùng bất đồng về cách đối phó mối đe dọa mới, Miles phải tự định nghĩa ý nghĩa thật sự của hai chữ anh hùng.',
@@ -99,7 +93,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 4,
   },
   {
-    slug: 'a-quiet-place',
     title: 'Vùng Đất Câm Lặng',
     description:
       'Trong thế giới hậu tận thế bị thống trị bởi những sinh vật mù nhưng có thính giác siêu nhạy, gia đình Abbott buộc phải sống trong im lặng tuyệt đối và giao tiếp bằng ngôn ngữ ký hiệu để sinh tồn qua từng khoảnh khắc nghẹt thở.',
@@ -115,7 +108,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 5,
   },
   {
-    slug: 'parasite',
     title: 'Ký Sinh Trùng',
     description:
       'Gia đình ông Kim nghèo khó từng bước thâm nhập vào ngôi biệt thự xa hoa của gia đình doanh nhân họ Park thông qua những thân phận giả mạo. Chuỗi tình huống châm biếm sắc bén dần chuyển thành bi kịch bất ngờ khó đoán.',
@@ -131,7 +123,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 6,
   },
   {
-    slug: 'godzilla-x-kong',
     title: 'Godzilla x Kong: Đế Chế Mới',
     description:
       'Hai titan hùng mạnh Godzilla và Kong phải tạm gác mối thù truyền kiếp để liên minh chống lại một thế lực khổng lồ cổ xưa ẩn sâu trong Trái Đất Rỗng, đe dọa sự tồn vong của cả loài người lẫn thế giới quái vật.',
@@ -147,7 +138,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 7,
   },
   {
-    slug: 'interstellar',
     title: 'Hố Đen Tử Thần (Interstellar)',
     description:
       'Khi Trái Đất dần cạn kiệt nguồn sống, cựu phi công NASA Cooper rời xa các con để dẫn đầu đoàn thám hiểm vượt qua lỗ sâu ngoài không gian, tìm kiếm hành tinh mới cho nhân loại trong bản giao hưởng kỳ vĩ về tình cha con và thời gian.',
@@ -163,7 +153,6 @@ const SAMPLE_MOVIES = [
     displayOrder: 8,
   },
   {
-    slug: 'top-gun-maverick',
     title: 'Phi Công Siêu Đẳng Maverick',
     description:
       'Sau hơn 30 năm phục vụ trong Hải quân, đại úy Pete "Maverick" Mitchell trở lại học viện Top Gun để huấn luyện một nhóm phi công tinh nhuệ cho nhiệm vụ không kích bất khả thi, đồng thời đối diện bóng ma quá khứ.',
@@ -181,71 +170,49 @@ const SAMPLE_MOVIES = [
 ];
 
 const SAMPLE_EVENTS = [
-  {
-    title: 'Thứ 4 Vui Vẻ · Đồng giá 65.000đ',
-    description:
-      'Áp dụng cho mọi suất chiếu 2D vào ngày thứ 4 hàng tuần tại toàn bộ hệ thống chi nhánh Cinema (Đà Nẵng, TP. Hồ Chí Minh, Hà Nội). Đặt vé trực tiếp trên ứng dụng để chọn chỗ đẹp sớm nhất.',
-    imagePath: BANNER_IMAGES.theaterSeats,
-  },
-  {
-    title: 'Ưu đãi Ghế Đôi Cuối Rạp · Tặng Combo Bắp Nước',
-    description:
-      'Đặt ghế đôi hàng cuối (Phòng 01) cho buổi hẹn tối nay và nhận ngay combo 1 bắp ngọt lớn + 2 nước khi xuất trình mã vé QR tại quầy.',
-    imagePath: BANNER_IMAGES.popcornCombo,
-  },
-  {
-    title: 'Tuần Lễ Bom Tấn · Chiếu Suất Đặc Biệt 2D & 3D',
-    description:
-      'Thưởng thức loạt bom tấn Dune 2, Deadpool & Wolverine, Oppenheimer, Spider-Verse với âm thanh sống động và nhiều khung giờ chiều – tối từ 14:00 đến 21:00.',
-    imagePath: BANNER_IMAGES.blockbusterAudience,
-  },
+  { imagePath: BANNER_IMAGES.theaterSeats },
+  { imagePath: BANNER_IMAGES.popcornCombo },
+  { imagePath: BANNER_IMAGES.blockbusterAudience },
 ];
 
 const SAMPLE_CINEMAS = [
   {
-    slug: 'riverside',
     name: 'Cinema Riverside',
     address: '120 Bạch Đằng',
     ward: 'Phường Hải Châu',
     city: 'Đà Nẵng',
   },
   {
-    slug: 'central',
     name: 'Cinema Central',
     address: '46 Nguyễn Văn Linh',
     ward: 'Phường Nam Dương',
     city: 'Đà Nẵng',
   },
   {
-    slug: 'my-khe',
     name: 'Cinema Mỹ Khê',
     address: '210 Võ Nguyên Giáp',
     ward: 'Phường Phước Mỹ',
     city: 'Đà Nẵng',
   },
   {
-    slug: 'saigon-center',
     name: 'Cinema Sài Gòn Center',
     address: '65 Lê Lợi',
     ward: 'Phường Bến Nghé',
     city: 'TP. Hồ Chí Minh',
   },
   {
-    slug: 'thao-dien',
     name: 'Cinema Thảo Điền',
     address: '161 Võ Nguyên Giáp',
     ward: 'Phường Thảo Điền',
     city: 'TP. Hồ Chí Minh',
   },
   {
-    slug: 'hoan-kiem',
     name: 'Cinema Hoàn Kiếm',
     address: '22 Lý Thường Kiệt',
     ward: 'Phường Phan Chu Trinh',
     city: 'Hà Nội',
   },
   {
-    slug: 'cau-giay',
     name: 'Cinema Cầu Giấy',
     address: '302 Cầu Giấy',
     ward: 'Phường Dịch Vọng',
@@ -264,16 +231,16 @@ const SAMPLE_ACCOUNTS = [
 
 const ROOM_SLOTS = {
   1: [
-    { time: '14:00', format: '2D · Phụ đề', standardPrice: 85000, vipPrice: 180000 },
-    { time: '18:30', format: '2D · Phụ đề', standardPrice: 95000, vipPrice: 200000 },
+    { time: '14:00', format: '2D · Phụ đề', standardPrice: 85000, couplePrice: 180000 },
+    { time: '18:30', format: '2D · Phụ đề', standardPrice: 95000, couplePrice: 200000 },
   ],
   2: [
-    { time: '15:15', format: '2D · Lồng tiếng', standardPrice: 90000, vipPrice: 190000 },
-    { time: '19:45', format: '3D · Phụ đề', standardPrice: 115000, vipPrice: 240000 },
+    { time: '15:15', format: '2D · Lồng tiếng', standardPrice: 90000, couplePrice: 190000 },
+    { time: '19:45', format: '3D · Phụ đề', standardPrice: 115000, couplePrice: 240000 },
   ],
   3: [
-    { time: '16:30', format: '2D · Phụ đề', standardPrice: 90000, vipPrice: 190000 },
-    { time: '21:00', format: '2D · Phụ đề', standardPrice: 95000, vipPrice: 200000 },
+    { time: '16:30', format: '2D · Phụ đề', standardPrice: 90000, couplePrice: 190000 },
+    { time: '21:00', format: '2D · Phụ đề', standardPrice: 95000, couplePrice: 200000 },
   ],
 };
 
@@ -284,20 +251,21 @@ export async function seed(prisma, defaultPassword) {
   // 1. Tạo/cập nhật 7 chi nhánh rạp tại 3 tỉnh/thành (Đà Nẵng, TP. Hồ Chí Minh, Hà Nội) kèm Phường/Khu vực
   const cinemaList = [];
   for (const item of SAMPLE_CINEMAS) {
-    const cinema = await prisma.cinema.upsert({
-      where: { slug: item.slug },
-      update: {
-        name: item.name,
-        address: item.address,
-        ward: item.ward,
-        city: item.city,
-      },
-      create: item,
-    });
+    const existingCinema = await prisma.cinema.findFirst({ where: { name: item.name } });
+    const cinema = existingCinema
+      ? await prisma.cinema.update({
+          where: { id: existingCinema.id },
+          data: {
+            address: item.address,
+            ward: item.ward,
+            city: item.city,
+          },
+        })
+      : await prisma.cinema.create({ data: item });
     cinemaList.push(cinema);
   }
 
-  // 2. Tạo 3 tài khoản mẫu tương ứng 3 vai trò: CUSTOMER, STAFF, ADMIN
+  // 2. Tạo các tài khoản mẫu tương ứng 3 vai trò: CUSTOMER, STAFF, ADMIN
   for (const account of SAMPLE_ACCOUNTS) {
     const existing = await prisma.user.findUnique({ where: { email: account.email } });
     if (!existing) {
@@ -308,61 +276,21 @@ export async function seed(prisma, defaultPassword) {
           passwordHash,
           roles: account.roles,
           emailVerifiedAt: new Date(),
-          emailVerificationRequired: false,
         },
       });
     }
   }
 
-  // 3. Dọn các phim văn mẫu cũ (xóa nếu chưa có đơn đặt vé, hoặc ẩn nếu đã có đơn cũ)
-  for (const legacySlug of LEGACY_PLACEHOLDER_SLUGS) {
-    const legacyMovie = await prisma.movie.findUnique({
-      where: { slug: legacySlug },
-      include: {
-        showtimes: {
-          include: {
-            _count: { select: { orders: true, tickets: true } },
-          },
-        },
-      },
-    });
-    if (!legacyMovie) continue;
-
-    const hasOrders = legacyMovie.showtimes.some(
-      (st) => st._count.orders > 0 || st._count.tickets > 0,
-    );
-    if (hasOrders) {
-      await prisma.movie.update({
-        where: { id: legacyMovie.id },
-        data: { status: 'HIDDEN', displayOrder: 9999 },
-      });
-    } else {
-      await prisma.showtime.deleteMany({ where: { movieId: legacyMovie.id } });
-      await prisma.movie.delete({ where: { id: legacyMovie.id } });
-    }
-  }
-
-  // 4. Tạo/cập nhật 10 phim thật (8 đang chiếu + 2 sắp chiếu)
+  // 3. Tạo/cập nhật 10 phim thật (8 đang chiếu + 2 sắp chiếu)
   const showingMovies = [];
   for (const movieData of SAMPLE_MOVIES) {
-    const movie = await prisma.movie.upsert({
-      where: { slug: movieData.slug },
-      update: {
-        title: movieData.title,
-        description: movieData.description,
-        genre: movieData.genre,
-        director: movieData.director,
-        cast: movieData.cast,
-        durationMinutes: movieData.durationMinutes,
-        ageRating: movieData.ageRating,
-        posterPath: movieData.posterPath,
-        trailerUrl: movieData.trailerUrl,
-        status: movieData.status,
-        tagline: movieData.tagline,
-        displayOrder: movieData.displayOrder,
-      },
-      create: movieData,
-    });
+    const existingMovie = await prisma.movie.findFirst({ where: { title: movieData.title } });
+    const movie = existingMovie
+      ? await prisma.movie.update({
+          where: { id: existingMovie.id },
+          data: movieData,
+        })
+      : await prisma.movie.create({ data: movieData });
     if (movie.status === 'SHOWING') {
       showingMovies.push(movie);
     }
@@ -460,7 +388,7 @@ export async function seed(prisma, defaultPassword) {
               cleaningUntil,
               format: slot.format,
               standardPrice: slot.standardPrice,
-              vipPrice: slot.vipPrice,
+              couplePrice: slot.couplePrice,
             },
           });
 
@@ -468,7 +396,7 @@ export async function seed(prisma, defaultPassword) {
             data: roomSeats.map((seat) => ({
               showtimeId: showtime.id,
               seatId: seat.id,
-              price: seat.type === 'COUPLE' ? slot.vipPrice : slot.standardPrice,
+              price: seat.type === 'COUPLE' ? slot.couplePrice : slot.standardPrice,
               status: 'AVAILABLE',
             })),
           });
@@ -496,9 +424,9 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
       },
     },
   });
-  const userByEmail = new Map(users.map((u) => [u.email, u]));
+  const userByEmail = new Map(users.map((user) => [user.email, user]));
   const staffUser = userByEmail.get('staff@cinema.test') || null;
-  const movieBySlug = new Map(showingMovies.map((m) => [m.slug, m]));
+  const movieByTitle = new Map(showingMovies.map((movie) => [movie.title, movie]));
 
   // Helper tạo 1 đơn đã thanh toán trên một suất chiếu có sẵn
   async function createConfirmedSampleOrder({
@@ -552,7 +480,6 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
         status: 'CONFIRMED',
         expiresAt: new Date(createdAt.getTime() + 7 * 60 * 1000),
         total,
-        currency: 'VND',
         snapshot,
         paymentProvider: 'VNPAY_SANDBOX',
         paymentCode: BigInt(paymentCode),
@@ -599,17 +526,22 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     take: 40,
   });
 
-  const findUpcoming = (slug, preferRoom1 = false) =>
-    upcomingShowtimes.find(
-      (st) => st.movie.slug === slug && (!preferRoom1 || st.auditorium.name === 'Phòng 01'),
-    ) || upcomingShowtimes.find((st) => st.movie.slug === slug);
+  function findUpcoming(movieTitle, preferRoom1 = false) {
+    const preferred = upcomingShowtimes.find(
+      (showtime) =>
+        showtime.movie.title === movieTitle &&
+        (!preferRoom1 || showtime.auditorium.name === 'Phòng 01'),
+    );
+    if (preferred) return preferred;
+    return upcomingShowtimes.find((showtime) => showtime.movie.title === movieTitle);
+  }
 
   const now = new Date();
   const upcomingSpecs = [
     {
       code: 'CN-SEED001',
       userEmail: 'customer@cinema.test',
-      showtime: findUpcoming('dune-part-two', true),
+      showtime: findUpcoming('Dune: Hành Tinh Cát – Phần 2', true),
       seatLabels: ['H2'],
       createdAt: new Date(now.getTime() - 45 * 60 * 1000),
       paymentCode: 990001001,
@@ -617,7 +549,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED002',
       userEmail: 'customer@cinema.test',
-      showtime: findUpcoming('oppenheimer'),
+      showtime: findUpcoming('Oppenheimer'),
       seatLabels: ['D4', 'D5'],
       createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
       paymentCode: 990001002,
@@ -625,7 +557,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED003',
       userEmail: 'lananh@cinema.test',
-      showtime: findUpcoming('inside-out-2', true),
+      showtime: findUpcoming('Những Mảnh Ghép Cảm Xúc 2', true),
       seatLabels: ['C3', 'C4', 'C5'],
       createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
       paymentCode: 990001003,
@@ -633,7 +565,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED004',
       userEmail: 'quocbao@cinema.test',
-      showtime: findUpcoming('deadpool-wolverine'),
+      showtime: findUpcoming('Deadpool & Wolverine'),
       seatLabels: ['E4', 'E5', 'E6'],
       createdAt: new Date(now.getTime() - 4 * 60 * 60 * 1000),
       paymentCode: 990001004,
@@ -641,7 +573,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED005',
       userEmail: 'thaovy@cinema.test',
-      showtime: findUpcoming('spider-verse'),
+      showtime: findUpcoming('Người Nhện: Du Hành Vũ Trụ Nhện'),
       seatLabels: ['F3', 'F4'],
       createdAt: new Date(now.getTime() - 26 * 60 * 60 * 1000),
       paymentCode: 990001005,
@@ -649,7 +581,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED006',
       userEmail: 'lananh@cinema.test',
-      showtime: findUpcoming('a-quiet-place'),
+      showtime: findUpcoming('Vùng Đất Câm Lặng'),
       seatLabels: ['D6', 'D7'],
       createdAt: new Date(now.getTime() - 28 * 60 * 60 * 1000),
       paymentCode: 990001006,
@@ -671,7 +603,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED007',
       daysAgo: 1,
-      slug: 'dune-part-two',
+      movieTitle: 'Dune: Hành Tinh Cát – Phần 2',
       userEmail: 'customer@cinema.test',
       seatLabels: ['E4', 'E5'],
       price: 95000,
@@ -680,7 +612,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED008',
       daysAgo: 1,
-      slug: 'deadpool-wolverine',
+      movieTitle: 'Deadpool & Wolverine',
       userEmail: 'quocbao@cinema.test',
       seatLabels: ['H1', 'H2'],
       price: 95000,
@@ -689,7 +621,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED009',
       daysAgo: 2,
-      slug: 'oppenheimer',
+      movieTitle: 'Oppenheimer',
       userEmail: 'thaovy@cinema.test',
       seatLabels: ['D3', 'D4', 'D5'],
       price: 115000,
@@ -698,7 +630,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED010',
       daysAgo: 3,
-      slug: 'inside-out-2',
+      movieTitle: 'Những Mảnh Ghép Cảm Xúc 2',
       userEmail: 'lananh@cinema.test',
       seatLabels: ['C2', 'C3', 'C4', 'C5'],
       price: 90000,
@@ -707,7 +639,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED011',
       daysAgo: 4,
-      slug: 'parasite',
+      movieTitle: 'Ký Sinh Trùng',
       userEmail: 'customer@cinema.test',
       seatLabels: ['F5', 'F6'],
       price: 95000,
@@ -716,7 +648,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED012',
       daysAgo: 5,
-      slug: 'godzilla-x-kong',
+      movieTitle: 'Godzilla x Kong: Đế Chế Mới',
       userEmail: 'quocbao@cinema.test',
       seatLabels: ['D4', 'D5', 'D6'],
       price: 95000,
@@ -725,7 +657,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED013',
       daysAgo: 35,
-      slug: 'dune-part-two',
+      movieTitle: 'Dune: Hành Tinh Cát – Phần 2',
       userEmail: 'lananh@cinema.test',
       seatLabels: ['E3', 'E4', 'E5', 'E6'],
       price: 115000,
@@ -734,7 +666,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     {
       code: 'CN-SEED014',
       daysAgo: 38,
-      slug: 'spider-verse',
+      movieTitle: 'Người Nhện: Du Hành Vũ Trụ Nhện',
       userEmail: 'thaovy@cinema.test',
       seatLabels: ['H3', 'H4'],
       price: 95000,
@@ -746,7 +678,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     const existingOrder = await prisma.order.findUnique({ where: { code: spec.code } });
     if (existingOrder) continue;
 
-    const movie = movieBySlug.get(spec.slug);
+    const movie = movieByTitle.get(spec.movieTitle);
     if (!movie) continue;
 
     const startsAt = new Date(now.getTime() - spec.daysAgo * 24 * 60 * 60 * 1000);
@@ -769,7 +701,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
           cleaningUntil,
           format: '2D · Phụ đề',
           standardPrice: spec.price,
-          vipPrice: 200000,
+          couplePrice: 200000,
         },
         include: { movie: true, auditorium: { include: { cinema: true } } },
       });

@@ -44,13 +44,18 @@ export function DateTimeField({ mode, label, value, onChange, style }) {
             if (event.type === 'dismissed' || !pickedDate) {
               return;
             }
-            const padTwo = (num) => String(num).padStart(2, '0');
+            function padTwoDigits(number) {
+              return String(number).padStart(2, '0');
+            }
             if (mode === 'date') {
-              const formatted = `${pickedDate.getFullYear()}-${padTwo(pickedDate.getMonth() + 1)}-${padTwo(pickedDate.getDate())}`;
-              onChange(formatted);
+              const year = pickedDate.getFullYear();
+              const month = padTwoDigits(pickedDate.getMonth() + 1);
+              const day = padTwoDigits(pickedDate.getDate());
+              onChange(`${year}-${month}-${day}`);
             } else {
-              const formatted = `${padTwo(pickedDate.getHours())}:${padTwo(pickedDate.getMinutes())}`;
-              onChange(formatted);
+              const hours = padTwoDigits(pickedDate.getHours());
+              const minutes = padTwoDigits(pickedDate.getMinutes());
+              onChange(`${hours}:${minutes}`);
             }
           }}
         />

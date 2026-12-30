@@ -37,6 +37,7 @@ export default function AdminUsersScreen() {
 
   const [searchText, setSearchText] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'DISABLED'
   const [savingUserId, setSavingUserId] = useState(null);
   const [error, setError] = useState('');
   const [editingUser, setEditingUser] = useState(null);
@@ -52,13 +53,15 @@ export default function AdminUsersScreen() {
     const keyword = searchText.trim().toLowerCase();
     return otherUsers.filter((account) => {
       if (roleFilter !== 'ALL' && !account.roles.includes(roleFilter)) return false;
+      if (statusFilter === 'ACTIVE' && !account.isActive) return false;
+      if (statusFilter === 'DISABLED' && account.isActive) return false;
       if (keyword) {
-        const hay = `${account.name} ${account.email}`.toLowerCase();
-        if (!hay.includes(keyword)) return false;
+        const searchableText = `${account.name} ${account.email}`.toLowerCase();
+        if (!searchableText.includes(keyword)) return false;
       }
       return true;
     });
-  }, [otherUsers, roleFilter, searchText]);
+  }, [otherUsers, roleFilter, statusFilter, searchText]);
 
   async function saveUserChanges(targetUser, isActive, roles) {
     setSavingUserId(targetUser.id);
@@ -132,6 +135,22 @@ export default function AdminUsersScreen() {
           ))}
         </ScrollView>
 
+        <View style={{ flexDirection: 'row', gap: 7 }}>
+          {[
+            { code: 'ALL', label: 'Mọi trạng thái' },
+            { code: 'ACTIVE', label: 'Đang hoạt động' },
+            { code: 'DISABLED', label: 'Đã khóa' },
+          ].map((item) => (
+            <Chip
+              key={item.code}
+              active={statusFilter === item.code}
+              onPress={() => setStatusFilter(item.code)}
+            >
+              {item.label}
+            </Chip>
+          ))}
+        </View>
+
         {Boolean(error) && !editingUser && <MessageBox error>{error}</MessageBox>}
 
         {usersQuery.loading && otherUsers.length === 0 ? (
@@ -144,11 +163,12 @@ export default function AdminUsersScreen() {
           <View style={styles.listCard}>
             {filteredUsers.map((account, index) => {
               const isLast = index === filteredUsers.length - 1;
-              const primaryRole = account.roles.includes('ADMIN')
-                ? 'ADMIN'
-                : account.roles.includes('STAFF')
-                  ? 'STAFF'
-                  : 'CUSTOMER';
+              let primaryRole = 'CUSTOMER';
+              if (account.roles.includes('ADMIN')) {
+                primaryRole = 'ADMIN';
+              } else if (account.roles.includes('STAFF')) {
+                primaryRole = 'STAFF';
+              }
               const badge = ROLE_BADGE_COLORS[primaryRole] || ROLE_BADGE_COLORS.CUSTOMER;
               const roleText = account.roles.map((code) => ROLE_LABELS[code] || code).join(' · ');
 

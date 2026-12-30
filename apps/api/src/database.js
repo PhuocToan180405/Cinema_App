@@ -26,7 +26,7 @@ export function formatPublicUser(user) {
     name: user.name,
     isActive: user.isActive,
     emailVerifiedAt: user.emailVerifiedAt,
-    requiresEmailVerification: user.emailVerificationRequired && !user.emailVerifiedAt,
+    requiresEmailVerification: !user.emailVerifiedAt,
     roles: parseRoles(user.roles),
   };
 }

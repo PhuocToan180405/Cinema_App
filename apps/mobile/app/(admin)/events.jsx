@@ -56,8 +56,6 @@ function EventEditor({ eventItem, onSaved, onDeleted }) {
       method: eventItem.id ? 'PATCH' : 'POST',
       schema: eventSchema,
       body: {
-        title: eventItem.title || '',
-        description: eventItem.description || '',
         imagePath,
         isActive,
       },
@@ -184,9 +182,7 @@ export default function AdminEventsScreen() {
         <AppButton
           title="Thêm banner mới"
           icon="plus"
-          onPress={() =>
-            setEditingEvent({ title: '', description: '', imagePath: '', isActive: true })
-          }
+          onPress={() => setEditingEvent({ imagePath: '', isActive: true })}
         />
       </View>
 

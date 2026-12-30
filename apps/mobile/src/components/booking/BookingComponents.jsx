@@ -12,8 +12,6 @@ export const ORDER_STATUS_LABELS = {
   CONFIRMED: 'Đã thanh toán',
   EXPIRED: 'Hết thời gian giữ ghế',
   CANCELLED: 'Đã hủy',
-  REFUND_PENDING: 'Đang hoàn tiền',
-  REFUNDED: 'Đã hoàn tiền',
 };
 
 export function MovieSummaryCard({ snapshot }) {
@@ -51,16 +49,20 @@ export function MovieSummaryCard({ snapshot }) {
 }
 
 export function SummaryRow({ label, value, highlight = false }) {
+  const rowStyle = {
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+  };
+  if (highlight) {
+    rowStyle.borderTopWidth = 1;
+    rowStyle.borderColor = colors.border;
+    rowStyle.marginTop = 5;
+  }
+
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: 12,
-        justifyContent: 'space-between',
-        paddingVertical: 10,
-        ...(highlight ? { borderTopWidth: 1, borderColor: colors.border, marginTop: 5 } : {}),
-      }}
-    >
+    <View style={rowStyle}>
       <AppText style={{ color: highlight ? colors.text : colors.muted, fontSize: 12, flex: 1 }}>
         {label}
       </AppText>

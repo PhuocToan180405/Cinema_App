@@ -31,13 +31,13 @@ export default function HomeScreen() {
   const cinemas = cinemasQuery.data || [];
   const events = eventsQuery.data || [];
 
-  const selectedCinema =
-    cinemas.find((item) => item.id === selectedCinemaId) || cinemas[0] || null;
+  const selectedCinema = cinemas.find((item) => item.id === selectedCinemaId) || cinemas[0] || null;
 
   // Lấy tối đa 5 phim đang chiếu làm slide phim nổi bật
   const showingMovies = movies.filter((movie) => movie.status === 'SHOWING');
   const featuredMovies = showingMovies.slice(0, 5);
-  const cityListText = [...new Set(cinemas.map((cinema) => cinema.city))].join(', ');
+  const allCityNames = cinemas.map((cinema) => cinema.city).filter(Boolean);
+  const cityListText = Array.from(new Set(allCityNames)).join(', ');
 
   function handleRefreshAll() {
     moviesQuery.reload();

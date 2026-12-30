@@ -1,9 +1,6 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { showtimeSchema } from '@cinema/contracts/catalog.js';
 import { ApiError, validate } from '../../middleware/errorHandler.js';
-
-const uuidSchema = z.string().uuid('Mã suất chiếu không hợp lệ.');
 
 // Kiểm tra phòng chiếu có bị trùng giờ chiếu hoặc 15 phút dọn phòng với suất khác không
 async function ensureRoomAvailable(
@@ -13,14 +10,18 @@ async function ensureRoomAvailable(
   cleaningUntil,
   excludeId = null,
 ) {
+  const overlapCondition = {
+    auditoriumId,
+    status: { not: 'CANCELLED' },
+    startsAt: { lt: cleaningUntil },
+    cleaningUntil: { gt: startsAt },
+  };
+  if (excludeId) {
+    overlapCondition.id = { not: excludeId };
+  }
+
   const overlapping = await prisma.showtime.findFirst({
-    where: {
-      auditoriumId,
-      status: { not: 'CANCELLED' },
-      ...(excludeId ? { id: { not: excludeId } } : {}),
-      startsAt: { lt: cleaningUntil },
-      cleaningUntil: { gt: startsAt },
-    },
+    where: overlapCondition,
   });
 
   if (overlapping) {
@@ -47,7 +48,7 @@ function formatAdminShowtime(showtime) {
     endsAt: showtime.endsAt,
     format: showtime.format,
     price: showtime.standardPrice,
-    couplePrice: showtime.vipPrice,
+    couplePrice: showtime.couplePrice,
     status: showtime.status,
     seatCount: showtime.showtimeSeats.length,
     soldCount: showtime.showtimeSeats.filter((seat) => seat.status === 'SOLD').length,
@@ -59,8 +60,8 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
   const router = Router();
 
   router.get('/admin/showtimes', async (req, res) => {
-    const cinemaId = req.query.cinemaId ? validate(uuidSchema, req.query.cinemaId) : undefined;
-    const movieId = req.query.movieId ? validate(uuidSchema, req.query.movieId) : undefined;
+    const cinemaId = req.query.cinemaId ? Number(req.query.cinemaId) : undefined;
+    const movieId = req.query.movieId ? Number(req.query.movieId) : undefined;
     const city = String(req.query.city || '').trim();
     const ward = String(req.query.ward || '').trim();
     const dateFilter = String(req.query.date || '').trim();
@@ -69,12 +70,10 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
     if (cinemaId) {
       whereCondition.auditorium = { cinemaId };
     } else if (city || ward) {
-      whereCondition.auditorium = {
-        cinema: {
-          ...(city ? { city } : {}),
-          ...(ward ? { ward } : {}),
-        },
-      };
+      const cinemaFilter = {};
+      if (city) cinemaFilter.city = city;
+      if (ward) cinemaFilter.ward = ward;
+      whereCondition.auditorium = { cinema: cinemaFilter };
     }
     if (movieId) {
       whereCondition.movieId = movieId;
@@ -109,7 +108,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
   });
 
   router.get('/admin/showtimes/:id', async (req, res) => {
-    const showtimeId = validate(uuidSchema, req.params.id);
+    const showtimeId = Number(req.params.id);
     const showtime = await prisma.showtime.findUnique({
       where: { id: showtimeId },
       include: {
@@ -153,7 +152,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
           cleaningUntil,
           format: input.format,
           standardPrice: input.price,
-          vipPrice: couplePrice,
+          couplePrice,
           status: input.status,
         },
       });
@@ -176,7 +175,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
   });
 
   router.patch('/admin/showtimes/:id', async (req, res) => {
-    const showtimeId = validate(uuidSchema, req.params.id);
+    const showtimeId = Number(req.params.id);
     const existing = await prisma.showtime.findUnique({
       where: { id: showtimeId },
       include: { movie: true },
@@ -192,7 +191,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
       startsAt: existing.startsAt.toISOString(),
       format: existing.format,
       price: existing.standardPrice,
-      couplePrice: existing.vipPrice,
+      couplePrice: existing.couplePrice,
       status: existing.status,
       ...req.body,
     });
@@ -223,7 +222,7 @@ export function createAdminShowtimeRoutes(prisma, { notifySeatsChanged }) {
         cleaningUntil,
         format: mergedInput.format,
         standardPrice: mergedInput.price,
-        vipPrice: couplePrice,
+        couplePrice,
         status: mergedInput.status,
       },
     });

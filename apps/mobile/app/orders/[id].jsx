@@ -105,11 +105,12 @@ export default function CheckoutScreen() {
     }
   }
 
-  const pageTitle = isConfirmed
-    ? 'Đặt vé thành công'
-    : isExpired || order?.status === 'CANCELLED'
-      ? 'Đơn chưa hoàn tất'
-      : 'Xác nhận & thanh toán';
+  let pageTitle = 'Xác nhận & thanh toán';
+  if (isConfirmed) {
+    pageTitle = 'Đặt vé thành công';
+  } else if (isExpired || order?.status === 'CANCELLED') {
+    pageTitle = 'Đơn chưa hoàn tất';
+  }
 
   return (
     <Screen>

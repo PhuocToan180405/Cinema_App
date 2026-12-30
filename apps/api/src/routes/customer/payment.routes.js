@@ -1,14 +1,11 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { requireAuth, requireRoles } from '../../middleware/auth.js';
-import { ApiError, validate } from '../../middleware/errorHandler.js';
+import { ApiError } from '../../middleware/errorHandler.js';
 import {
   confirmOrderAndIssueTickets,
   expireOverdueOrders,
   getOrderDetails,
 } from '../../services/bookingService.js';
-
-const uuidSchema = z.string().uuid('Mã đơn không hợp lệ.');
 
 // Sinh mã giao dịch dạng số duy nhất gửi sang VNPAY (vnp_TxnRef)
 function generatePaymentOrderCode() {
@@ -33,7 +30,7 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
 
   // Tạo link chuyển hướng sang cổng thanh toán VNPAY Sandbox
   router.post('/orders/:id/payment', ...requireCustomer, async (req, res) => {
-    const orderId = validate(uuidSchema, req.params.id);
+    const orderId = Number(req.params.id);
     await expireOverdueOrders(prisma, notifySeatsChanged);
 
     if (!vnpayService.isVnpayReady) {
@@ -154,28 +151,6 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
   </div>
 </body>
 </html>`);
-  });
-
-  // IPN từ máy chủ VNPAY (server-to-server khi triển khai có tên miền HTTPS)
-  router.get('/payments/vnpay/ipn', async (req, res) => {
-    const result = vnpayService.verifyCallback(req.query);
-    if (!result.valid) {
-      return res.json({ RspCode: '97', Message: 'Invalid signature' });
-    }
-
-    const order = await prisma.order.findUnique({
-      where: { paymentCode: BigInt(result.orderCode) },
-    });
-
-    if (!order) {
-      return res.json({ RspCode: '01', Message: 'Order not found' });
-    }
-
-    if (result.isSuccess) {
-      await confirmOrderAndIssueTickets(prisma, order.id, emailService, notifySeatsChanged);
-    }
-
-    res.json({ RspCode: '00', Message: 'Confirm success' });
   });
 
   return router;

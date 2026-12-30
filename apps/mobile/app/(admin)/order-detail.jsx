@@ -32,9 +32,7 @@ export default function AdminOrderDetailScreen() {
         <MessageBox error>{orderQuery.error}</MessageBox>
       ) : order ? (
         <View style={{ gap: 15 }}>
-          <MessageBox>
-            Trạng thái: {ORDER_STATUS_LABELS[order.status] || order.status}
-          </MessageBox>
+          <MessageBox>Trạng thái: {ORDER_STATUS_LABELS[order.status] || order.status}</MessageBox>
 
           <MovieSummaryCard snapshot={order.snapshot} />
           <OrderSummary order={order} />

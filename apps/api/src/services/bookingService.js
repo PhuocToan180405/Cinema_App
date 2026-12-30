@@ -32,20 +32,11 @@ export async function expireOverdueOrders(prisma, notifySeatsChanged = () => {})
     }),
   ]);
 
-  const affectedShowtimeIds = [...new Set(expiredOrders.map((order) => order.showtimeId))];
+  const allShowtimeIds = expiredOrders.map((order) => order.showtimeId);
+  const affectedShowtimeIds = Array.from(new Set(allShowtimeIds));
   for (const showtimeId of affectedShowtimeIds) {
     notifySeatsChanged(showtimeId);
   }
-
-  // Tự dọn các đơn giữ ghế hết hạn / tự hủy quá 1 giờ để bảng orders không bị rác
-  const cleanupCutoff = new Date(now.getTime() - 60 * 60 * 1000);
-  await prisma.order.deleteMany({
-    where: {
-      status: { in: ['EXPIRED', 'CANCELLED'] },
-      amountReceived: 0,
-      updatedAt: { lte: cleanupCutoff },
-    },
-  });
 }
 
 // Xác nhận thanh toán thành công, khóa ghế thành SOLD và kích hoạt vé QR
@@ -133,7 +124,6 @@ export async function getOrderDetails(prisma, orderId, userId) {
     status: order.status,
     expiresAt: order.expiresAt,
     total: order.total,
-    currency: order.currency,
     snapshot: order.snapshot,
     createdAt: order.createdAt,
     serverTime: new Date().toISOString(),

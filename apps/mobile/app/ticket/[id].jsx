@@ -105,9 +105,20 @@ export default function TicketDetailScreen() {
               }}
             >
               <View style={{ height: 115, overflow: 'hidden' }}>
-                <MoviePoster movie={movieInfo} variant="poster" style={{ position: 'absolute', inset: 0 }} />
+                <MoviePoster
+                  movie={movieInfo}
+                  variant="poster"
+                  style={{ position: 'absolute', inset: 0 }}
+                />
                 <View style={{ position: 'absolute', bottom: 16, left: 18, right: 16 }}>
-                  <AppText style={{ fontSize: 8, letterSpacing: 1.5, color: colors.amber, marginBottom: 4 }}>
+                  <AppText
+                    style={{
+                      fontSize: 8,
+                      letterSpacing: 1.5,
+                      color: colors.amber,
+                      marginBottom: 4,
+                    }}
+                  >
                     CINEMA E-TICKET
                   </AppText>
                   <AppText style={{ fontSize: 25, fontFamily: 'BeVietnamHeavy', lineHeight: 30 }}>

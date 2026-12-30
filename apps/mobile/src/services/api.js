@@ -18,13 +18,17 @@ export const API_URL = resolveApiUrl();
 export async function apiRequest(path, { token, body, method = 'GET' } = {}) {
   let response;
 
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = 'Bearer ' + token;
+  }
+
   try {
     response = await fetch(API_URL + '/api/v1' + path, {
       method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: 'Bearer ' + token } : {}),
-      },
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {

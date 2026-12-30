@@ -8,7 +8,8 @@ import { AppText } from '../common/AppText';
 export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
   const { width } = useWindowDimensions();
 
-  const rowLabels = [...new Set(seats.map((seat) => seat.row))];
+  const allRowLabels = seats.map((seat) => seat.row);
+  const rowLabels = Array.from(new Set(allRowLabels));
   const standardSeats = seats.filter((seat) => seat.type !== 'COUPLE');
   const hasCoupleSeats = seats.some((seat) => seat.type === 'COUPLE');
   const columnCount = Math.max(1, ...standardSeats.map((seat) => seat.number));
@@ -24,13 +25,22 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
     return null;
   }
 
-  const legendItems = [
-    { label: 'Còn trống', style: null },
-    ...(hasCoupleSeats ? [{ label: 'Ghế đôi', style: styles.seatCouple }] : []),
+  function getSeatTextColor(seat, isSelected) {
+    if (isSelected) return '#20180d';
+    if (seat.status === 'SOLD') return '#555d6b';
+    if (seat.status === 'HELD') return '#8e97a8';
+    return '#d9dee7';
+  }
+
+  const legendItems = [{ label: 'Còn trống', style: null }];
+  if (hasCoupleSeats) {
+    legendItems.push({ label: 'Ghế đôi', style: styles.seatCouple });
+  }
+  legendItems.push(
     { label: 'Đang chọn', style: styles.seatSelected },
     { label: 'Đã bán', style: styles.seatSold },
     { label: 'Đang giữ', style: styles.seatHeld },
-  ];
+  );
 
   return (
     <>
@@ -79,13 +89,7 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
                       <AppText
                         style={{
                           fontSize: 10,
-                          color: isSelected
-                            ? '#20180d'
-                            : seat.status === 'SOLD'
-                              ? '#555d6b'
-                              : seat.status === 'HELD'
-                                ? '#8e97a8'
-                                : '#d9dee7',
+                          color: getSeatTextColor(seat, isSelected),
                         }}
                       >
                         {seatText}

@@ -56,7 +56,6 @@ export function createAuthRoutes(prisma, emailService) {
         name: input.name,
         passwordHash,
         roles: 'CUSTOMER',
-        emailVerificationRequired: true,
       },
     });
 
@@ -116,11 +115,6 @@ export function createAuthRoutes(prisma, emailService) {
     res.json({ data: updatedUser });
   });
 
-  // Trạng thái gửi email
-  router.get('/auth/email/status', (_req, res) => {
-    res.json({ data: { available: true, smtpConfigured: emailService.isConfigured } });
-  });
-
   // Gửi lại mã OTP xác minh email
   router.post('/auth/email/request', requireLoggedIn, async (req, res) => {
     if (req.auth.user.emailVerifiedAt) {
@@ -154,7 +148,6 @@ export function createAuthRoutes(prisma, emailService) {
         where: { id: req.auth.user.id },
         data: {
           emailVerifiedAt: new Date(),
-          emailVerificationRequired: false,
           updatedAt: new Date(),
         },
       });
@@ -200,7 +193,6 @@ export function createAuthRoutes(prisma, emailService) {
       data: {
         passwordHash: newPasswordHash,
         emailVerifiedAt: user.emailVerifiedAt || new Date(),
-        emailVerificationRequired: false,
         accessTokenHash: null,
         tokenExpiresAt: null,
         updatedAt: new Date(),

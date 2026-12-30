@@ -8,11 +8,7 @@ export function Chip({ children, active = false, onPress, style }) {
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        styles.chip,
-        active && { backgroundColor: '#302619', borderColor: '#8b6737' },
-        style,
-      ]}
+      style={[styles.chip, active && { backgroundColor: '#302619', borderColor: '#8b6737' }, style]}
     >
       <AppText style={{ fontSize: 11, color: active ? colors.amber : colors.muted }}>
         {children}

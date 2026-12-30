@@ -13,10 +13,7 @@
     "android": {
       "package": "com.cinema.courseapp",
       "predictiveBackGestureEnabled": true,
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.CAMERA"
-      ]
+      "permissions": ["android.permission.CAMERA", "android.permission.CAMERA"]
     },
     "plugins": [
       "expo-router",

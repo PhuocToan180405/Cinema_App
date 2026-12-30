@@ -32,37 +32,37 @@ function parseAiJson(rawContent) {
 
 // Chọn tối đa ~16 suất chiếu đại diện đều cho các phim & tỉnh/thành để tối ưu hạn mức TPM Groq Free
 function pickBalancedShowtimes(showtimes, maxTotal = 16) {
-  const picked = [];
+  const pickedShowtimes = [];
   const countByMovie = new Map();
   const seenMovieCity = new Set();
 
-  // Ưu tiên 1 suất gần nhất cho mỗi phim (và phòng có ghế đôi nếu có)
-  for (const st of showtimes) {
-    if (picked.length >= maxTotal) break;
-    const key = `${st.movieId}:${st.auditorium.cinema.city}`;
-    const movieCount = countByMovie.get(st.movieId) || 0;
-    if (!seenMovieCity.has(key) && movieCount < 2) {
-      seenMovieCity.add(key);
-      countByMovie.set(st.movieId, movieCount + 1);
-      picked.push(st);
+  // Ưu tiên 1 suất gần nhất cho mỗi phim (và mỗi tỉnh/thành)
+  for (const showtime of showtimes) {
+    if (pickedShowtimes.length >= maxTotal) break;
+    const movieCityKey = `${showtime.movieId}:${showtime.auditorium.cinema.city}`;
+    const movieCount = countByMovie.get(showtime.movieId) || 0;
+    if (!seenMovieCity.has(movieCityKey) && movieCount < 2) {
+      seenMovieCity.add(movieCityKey);
+      countByMovie.set(showtime.movieId, movieCount + 1);
+      pickedShowtimes.push(showtime);
     }
   }
 
-  if (picked.length < maxTotal) {
-    const pickedIds = new Set(picked.map((s) => s.id));
-    for (const st of showtimes) {
-      if (picked.length >= maxTotal) break;
-      if (pickedIds.has(st.id)) continue;
-      const movieCount = countByMovie.get(st.movieId) || 0;
+  if (pickedShowtimes.length < maxTotal) {
+    const pickedIds = new Set(pickedShowtimes.map((item) => item.id));
+    for (const showtime of showtimes) {
+      if (pickedShowtimes.length >= maxTotal) break;
+      if (pickedIds.has(showtime.id)) continue;
+      const movieCount = countByMovie.get(showtime.movieId) || 0;
       if (movieCount < 2) {
-        countByMovie.set(st.movieId, movieCount + 1);
-        pickedIds.add(st.id);
-        picked.push(st);
+        countByMovie.set(showtime.movieId, movieCount + 1);
+        pickedIds.add(showtime.id);
+        pickedShowtimes.push(showtime);
       }
     }
   }
 
-  return picked;
+  return pickedShowtimes;
 }
 
 // Dịch vụ gọi trực tiếp API AI (Groq hoặc OpenAI) kèm ngữ cảnh phim, suất chiếu, rạp & ưu đãi thật từ DB
@@ -80,10 +80,10 @@ export function createAiService(prisma, config) {
       })
     : null;
 
-  // Lấy đầy đủ phim, suất chiếu (kèm số ghế trống & ghế đôi), rạp và sự kiện ưu đãi từ DB
+  // Lấy đầy đủ phim, suất chiếu (kèm số ghế trống & ghế đôi) và danh sách rạp từ DB
   async function loadCinemaContext() {
     const now = new Date();
-    const [movies, allShowtimes, cinemas, events] = await Promise.all([
+    const [movies, allShowtimes, cinemas] = await Promise.all([
       prisma.movie.findMany({
         where: { status: { in: ['SHOWING', 'UPCOMING'] } },
         orderBy: [{ displayOrder: 'asc' }, { title: 'asc' }],
@@ -112,15 +112,10 @@ export function createAiService(prisma, config) {
         where: { isActive: true },
         orderBy: [{ city: 'asc' }, { name: 'asc' }],
       }),
-      prisma.cinemaEvent.findMany({
-        where: { isActive: true },
-        orderBy: { createdAt: 'desc' },
-        take: 4,
-      }),
     ]);
 
     const showtimes = pickBalancedShowtimes(allShowtimes, 16);
-    return { movies, showtimes, cinemas, events };
+    return { movies, showtimes, cinemas };
   }
 
   // Gọi completion kèm dự phòng model trên Groq khi gặp lỗi giới hạn TPM (429) hoặc lỗi JSON (400)
@@ -190,72 +185,69 @@ export function createAiService(prisma, config) {
       );
     }
 
-    const { movies, showtimes, cinemas, events } = await loadCinemaContext();
+    const { movies, showtimes, cinemas } = await loadCinemaContext();
     const currentVnTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
     // Dùng mã ngắn M1..Mn và S1..Sk trong prompt để tiết kiệm ~75% token
-    const movieCodeToObj = new Map();
+    const movieByCode = new Map();
     const movieIdToCode = new Map();
-    movies.forEach((movie, idx) => {
-      const code = `M${idx + 1}`;
-      movieCodeToObj.set(code, movie);
+    movies.forEach((movie, index) => {
+      const code = `M${index + 1}`;
+      movieByCode.set(code, movie);
       movieIdToCode.set(movie.id, code);
     });
 
-    const showtimeCodeToObj = new Map();
-    showtimes.forEach((st, idx) => {
-      showtimeCodeToObj.set(`S${idx + 1}`, st);
+    const showtimeByCode = new Map();
+    showtimes.forEach((showtime, index) => {
+      showtimeByCode.set(`S${index + 1}`, showtime);
     });
 
     const cinemaListText = cinemas
-      .map((c) => `${c.name}(${[c.ward, c.city].filter(Boolean).join(', ')})`)
+      .map((cinema) => `${cinema.name}(${[cinema.ward, cinema.city].filter(Boolean).join(', ')})`)
       .join('; ');
 
-    const eventListText = events
-      .filter((e) => e.title || e.description)
-      .map((e) => `- ${e.title || 'Ưu đãi'}: ${String(e.description || '').slice(0, 95)}`)
-      .join('\n');
-
     const movieListText = movies
-      .map((movie, idx) => {
-        const shortDesc = String(movie.description || '').slice(0, 85);
-        const stLabel = movie.status === 'SHOWING' ? 'Chiếu' : 'Sắp';
-        return `M${idx + 1}|${movie.title}|${movie.genre}|${movie.ageRating}|${movie.durationMinutes}p|${stLabel}|ĐD:${movie.director || '-'}|DV:${movie.cast || '-'}|${shortDesc}`;
+      .map((movie, index) => {
+        const shortDescription = String(movie.description || '').slice(0, 85);
+        const statusLabel = movie.status === 'SHOWING' ? 'Chiếu' : 'Sắp';
+        return `M${index + 1}|${movie.title}|${movie.genre}|${movie.ageRating}|${movie.durationMinutes}p|${statusLabel}|ĐD:${movie.director || '-'}|DV:${movie.cast || '-'}|${shortDescription}`;
       })
       .join('\n');
 
     const showtimeListText = showtimes
-      .map((st, idx) => {
-        const startText = new Date(st.startsAt).toLocaleString('vi-VN', {
+      .map((showtime, index) => {
+        const startText = new Date(showtime.startsAt).toLocaleString('vi-VN', {
           timeZone: 'Asia/Ho_Chi_Minh',
           day: '2-digit',
           month: '2-digit',
           hour: '2-digit',
           minute: '2-digit',
         });
-        const availStd = st.showtimeSeats.filter(
-          (s) => s.status === 'AVAILABLE' && s.seat.type !== 'COUPLE',
+        const availableStandardCount = showtime.showtimeSeats.filter(
+          (showtimeSeat) =>
+            showtimeSeat.status === 'AVAILABLE' && showtimeSeat.seat.type !== 'COUPLE',
         ).length;
-        const availCouple = st.showtimeSeats.filter(
-          (s) => s.status === 'AVAILABLE' && s.seat.type === 'COUPLE',
+        const availableCoupleCount = showtime.showtimeSeats.filter(
+          (showtimeSeat) =>
+            showtimeSeat.status === 'AVAILABLE' && showtimeSeat.seat.type === 'COUPLE',
         ).length;
-        const mCode = movieIdToCode.get(st.movieId) || '';
-        const coupleTag =
-          availCouple > 0 ? `|Đôi:${Math.round(st.vipPrice / 1000)}k(${availCouple})` : '';
-        return `S${idx + 1}|${mCode}|${st.auditorium.cinema.name}(${st.auditorium.cinema.city})|${st.auditorium.name}|${st.format}|${startText}|${Math.round(st.standardPrice / 1000)}k(${availStd})${coupleTag}`;
+        const movieCode = movieIdToCode.get(showtime.movieId) || '';
+        const couplePriceTag =
+          availableCoupleCount > 0
+            ? `|Đôi:${Math.round(showtime.couplePrice / 1000)}k(${availableCoupleCount})`
+            : '';
+        return `S${index + 1}|${movieCode}|${showtime.auditorium.cinema.name}(${showtime.auditorium.cinema.city})|${showtime.auditorium.name}|${showtime.format}|${startText}|${Math.round(showtime.standardPrice / 1000)}k(${availableStandardCount})${couplePriceTag}`;
       })
       .join('\n');
 
     const systemPrompt = `Trợ lý Điện ảnh rạp Cinema. Trả lời tiếng Việt tự nhiên, ngắn gọn, đa dạng. Giờ VN: ${currentVnTime}
 RẠP: ${cinemaListText}
-ƯU ĐÃI:
-${eventListText}
 PHIM (Mã|Tên|Thể loại|Tuổi|Phút|TT|Đạo diễn|Diễn viên|Tóm tắt):
 ${movieListText}
 SUẤT (Mã|Phim|Rạp|Phòng|ĐDạng|Giờ|Giá(trống)|Ghế đôi):
 ${showtimeListText}
 APP: Giữ ghế 7p, thanh toán VNPAY, vé QR. Phòng 01 có ghế đôi. Tuổi: P/K/T13/T16/T18.
-Tư vấn theo tâm trạng, cặp đôi, gia đình, đạo diễn/diễn viên, so sánh phim, giá vé/ưu đãi/rạp hoặc hỏi điện ảnh chung. Không bịa giờ chiếu tại Cinema. Phim "Sắp" để showtimeId=null.
+Tư vấn theo tâm trạng, cặp đôi, gia đình, đạo diễn/diễn viên, so sánh phim, giá vé/rạp hoặc hỏi điện ảnh chung. Không bịa giờ chiếu tại Cinema. Phim "Sắp" để showtimeId=null.
 Không ghi mã nội bộ (M1, S1...) và không dùng markdown ** trong "text" (chỉ viết tên phim, rạp, giờ chiếu tự nhiên).
 Trả DUY NHẤT JSON: {"text":"...","recommendations":[{"movieId":"M1","showtimeId":"S1 hoặc null","reason":"..."}]} (tối đa 3 phim, hoặc []).`;
 
@@ -273,18 +265,18 @@ Trả DUY NHẤT JSON: {"text":"...","recommendations":[{"movieId":"M1","showtim
     const rawContent = completion.choices?.[0]?.message?.content || '';
     const parsedAnswer = parseAiJson(rawContent);
 
-    const movieByUuid = new Map(movies.map((m) => [m.id, m]));
-    const showtimeByUuid = new Map(showtimes.map((s) => [s.id, s]));
+    const movieById = new Map(movies.map((movie) => [movie.id, movie]));
+    const showtimeById = new Map(showtimes.map((showtime) => [showtime.id, showtime]));
     const cards = [];
     const seenMovieIds = new Set();
 
     for (const item of (parsedAnswer.recommendations || []).slice(0, 3)) {
-      const movie = movieCodeToObj.get(item.movieId) || movieByUuid.get(item.movieId);
+      const movie = movieByCode.get(item.movieId) || movieById.get(Number(item.movieId));
       if (!movie || seenMovieIds.has(movie.id)) continue;
       seenMovieIds.add(movie.id);
 
       const rawShowtime = item.showtimeId
-        ? showtimeCodeToObj.get(item.showtimeId) || showtimeByUuid.get(item.showtimeId)
+        ? showtimeByCode.get(item.showtimeId) || showtimeById.get(Number(item.showtimeId))
         : null;
       const showtime = rawShowtime && rawShowtime.movieId === movie.id ? rawShowtime : null;
       cards.push({
