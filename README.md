@@ -8,7 +8,7 @@
 
 - Xem **Phim nổi bật**, **Banner sự kiện & ưu đãi** (ảnh thiết kế sẵn 16:9), danh sách phim đang chiếu kèm thông tin **đạo diễn, diễn viên**, xem **Trailer YouTube ngay trong ứng dụng** và tìm kiếm/lọc phim theo tên, thể loại.
 - Lọc và chọn chi nhánh theo **Tỉnh / Thành phố & Phường / Xã**, chỉ hiển thị ngày có suất chiếu, chọn ghế trực quan (gồm **ghế thường** và **ghế đôi hàng cuối**), đồng bộ trạng thái ghế real-time qua **Socket.IO**.
-- Giữ ghế trong **7 phút**, thanh toán **VNPAY Sandbox ngay trong ứng dụng (`WebView`)** và nhận **vé điện tử kèm mã QR** (`VE-...`), quản lý tab **Sắp tới** & **Lịch sử** (chỉ lưu vé đã thanh toán).
+- Giữ ghế trong **7 phút**, thanh toán **VNPAY Sandbox** và nhận **vé điện tử kèm mã QR** (`VE-...`), quản lý tab **Sắp tới** & **Lịch sử** (chỉ lưu vé đã thanh toán).
 - **Trợ lý AI** (Groq/OpenAI) tư vấn chọn phim và suất chiếu từ dữ liệu thật trong cơ sở dữ liệu.
 - Đăng ký, đăng nhập, xác minh email bằng **OTP 6 chữ số** (hiệu lực 15 phút), cập nhật thông tin cá nhân, đổi/quên mật khẩu bằng OTP.
 
