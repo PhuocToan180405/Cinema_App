@@ -5,6 +5,7 @@ import { formatTime } from '../../utils/format';
 import { AppText } from '../common/AppText';
 import { MoviePoster } from '../movie/MoviePoster';
 
+// Trả về nhãn tiếng Việt và màu hiển thị theo trạng thái suất chiếu
 function getShowtimeStatusInfo(status) {
   if (status === 'ON_SALE') {
     return { label: 'Đang bán', color: colors.success };

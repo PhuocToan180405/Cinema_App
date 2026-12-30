@@ -5,6 +5,7 @@ import { colors } from '../../theme/colors';
 import { AppText } from './AppText';
 import { AppIcon } from './AppIcon';
 
+// Thanh điều hướng tab cố định ở đáy màn hình
 export function BottomTabs({ state, descriptors, emitter, navigateToTab, navigation }) {
   const insets = useSafeAreaInsets();
 
@@ -24,6 +25,7 @@ export function BottomTabs({ state, descriptors, emitter, navigateToTab, navigat
         const options = descriptors[route.key].options;
         const isActive = state.index === index;
 
+        // Chuyển sang tab được bấm nếu không phải tab đang mở
         function handlePress() {
           if (isActive) return;
 

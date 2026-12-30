@@ -12,6 +12,7 @@ import { MenuItem } from '../../src/components/common/MenuItem';
 import { ProfileForm } from '../../src/components/account/ProfileForm';
 import { ChangePasswordForm } from '../../src/components/account/ChangePasswordForm';
 
+// Màn hình Tài khoản cá nhân (cập nhật tên, đổi mật khẩu, đăng xuất)
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut, notice } = useAuth();
@@ -22,6 +23,7 @@ export default function ProfileScreen() {
     { icon: 'lock', title: 'Đổi mật khẩu' },
   ];
 
+  // Đăng xuất khỏi tài khoản hiện tại và quay về Trang chủ
   async function handleLogout() {
     await signOut();
     router.replace('/');

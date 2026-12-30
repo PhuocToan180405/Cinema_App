@@ -15,6 +15,7 @@ import {
 const STANDARD_ROOM_ROWS = 8;
 const STANDARD_ROOM_COLUMNS = 8;
 
+// Biểu mẫu tạo hoặc chỉnh sửa cấu hình phòng chiếu và sơ đồ ghế
 function RoomEditor({ existingRoom, cinemaId }) {
   const router = useRouter();
   const formSubmit = useFormSubmit();
@@ -25,6 +26,7 @@ function RoomEditor({ existingRoom, cinemaId }) {
 
   const isLayoutLocked = Boolean(existingRoom?.showtimeCount);
 
+  // Lưu thông tin phòng chiếu và sinh sơ đồ ghế tương ứng
   function handleSave() {
     const parentCinemaId = existingRoom?.cinemaId || cinemaId;
     formSubmit.submit({
@@ -74,6 +76,7 @@ function RoomEditor({ existingRoom, cinemaId }) {
   );
 }
 
+// Màn hình thêm mới hoặc sửa thông tin phòng chiếu trong một chi nhánh
 export default function RoomFormScreen() {
   const { id, cinemaId } = useLocalSearchParams();
   const roomQuery = useFetch(id ? '/admin/auditoriums/' + id : null);

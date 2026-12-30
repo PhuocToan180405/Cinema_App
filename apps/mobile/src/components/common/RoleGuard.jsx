@@ -4,6 +4,7 @@ import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../../context/AuthContext';
 import { Screen, Header, EmptyState, LoadingView } from './ScreenLayout';
 
+// Kiểm tra quyền truy cập màn hình theo vai trò người dùng
 export function RoleGuard({ roles, children }) {
   const { user, isReady } = useAuth();
   const router = useRouter();

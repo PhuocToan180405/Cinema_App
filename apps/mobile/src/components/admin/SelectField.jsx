@@ -13,6 +13,7 @@ import { AppText } from '../common/AppText';
 import { AppIcon } from '../common/AppIcon';
 import { adminFormStyles } from './AdminFormScreen';
 
+// Chuyển chuỗi tiếng Việt về chữ thường không dấu để tìm kiếm
 function normalizeVietnamese(text) {
   return String(text || '')
     .toLowerCase()
@@ -52,6 +53,7 @@ export function SelectField({
     );
   }, [options, query]);
 
+  // Đo vị trí nút chọn và mở danh sách dropdown
   function handleOpen() {
     if (disabled) return;
     if (triggerRef.current?.measureInWindow) {
@@ -66,6 +68,7 @@ export function SelectField({
     }
   }
 
+  // Đóng danh sách dropdown và xóa từ khóa đang tìm
   function handleClose() {
     setOpen(false);
     setQuery('');

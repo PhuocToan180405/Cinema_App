@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import nodemailer from 'nodemailer';
+import { ApiError } from '../middleware/errorHandler.js';
 
 // Dịch vụ gửi email & mã OTP 6 chữ số (lưu trực tiếp các cột otp_* trên bảng users)
 export function createEmailService(config) {
@@ -19,15 +20,14 @@ export function createEmailService(config) {
       })
     : null;
 
-  // Gửi email cơ bản; nếu chưa cấu hình SMTP thì in ra console để vẫn test/demo được
+  // Gửi email qua máy chủ SMTP (báo lỗi nếu chưa cấu hình SMTP)
   async function sendMail({ to, subject, text }) {
     if (!transporter) {
-      console.log('----------------------------------------');
-      console.log(`[DEMO EMAIL - CHƯA BẬT SMTP] Gửi tới: ${to}`);
-      console.log(`Tiêu đề: ${subject}`);
-      console.log(text);
-      console.log('----------------------------------------');
-      return { sent: true, mode: 'console' };
+      throw new ApiError(
+        503,
+        'EMAIL_NOT_CONFIGURED',
+        'Hệ thống gửi email SMTP chưa được cấu hình.',
+      );
     }
 
     await transporter.sendMail({
@@ -36,7 +36,6 @@ export function createEmailService(config) {
       subject,
       text,
     });
-    return { sent: true, mode: 'smtp' };
   }
 
   // Tạo mã OTP 6 chữ số, lưu lên tài khoản và gửi email ngay
@@ -116,7 +115,6 @@ export function createEmailService(config) {
   }
 
   return {
-    isConfigured: isSmtpConfigured,
     sendMail,
     createAndSendOtp,
     verifyOtp,

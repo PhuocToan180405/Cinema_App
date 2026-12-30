@@ -244,6 +244,7 @@ const ROOM_SLOTS = {
   ],
 };
 
+// Nạp toàn bộ dữ liệu mẫu ban đầu (rạp, phòng, phim, banner, tài khoản, lịch chiếu, đơn vé)
 export async function seed(prisma, defaultPassword) {
   const password = defaultPassword || '123456';
   const passwordHash = await hashPassword(password);
@@ -526,6 +527,7 @@ async function seedSampleOrders(prisma, { cinemaList, showingMovies }) {
     take: 40,
   });
 
+  // Tìm một suất chiếu sắp tới theo tên phim (ưu tiên Phòng 01 nếu cần ghế đôi)
   function findUpcoming(movieTitle, preferRoom1 = false) {
     const preferred = upcomingShowtimes.find(
       (showtime) =>

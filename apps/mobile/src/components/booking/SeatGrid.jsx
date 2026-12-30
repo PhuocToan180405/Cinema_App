@@ -17,6 +17,7 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
   const coupleMiddleAisle = Math.floor(columnCount / 4);
   const seatWidth = Math.max(26, Math.min(29, (width - 96 - (columnCount - 1) * 6) / columnCount));
 
+  // Chọn style nền và viền của ghế theo trạng thái đang chọn, đã bán hoặc đang giữ
   function getSeatStyle(seat, isSelected) {
     if (isSelected) return styles.seatSelected;
     if (seat.status === 'SOLD') return styles.seatSold;
@@ -25,6 +26,7 @@ export function SeatGrid({ seats, selectedSeats, onToggleSeat }) {
     return null;
   }
 
+  // Chọn màu chữ hiển thị trên từng ô ghế theo trạng thái hiện tại
   function getSeatTextColor(seat, isSelected) {
     if (isSelected) return '#20180d';
     if (seat.status === 'SOLD') return '#555d6b';

@@ -31,11 +31,13 @@ export function EventBannerSlider({ events = [] }) {
     return null;
   }
 
+  // Cuộn băng chuyền banner đến vị trí chấm tròn được bấm
   function handleSelectDot(index) {
     setActiveIndex(index);
     scrollViewRef.current?.scrollTo({ x: index * slideWidth, animated: true });
   }
 
+  // Cập nhật chỉ số banner đang hiển thị khi người dùng vuốt ngang
   function handleScroll(event) {
     const offsetX = event.nativeEvent.contentOffset.x;
     const calculatedIndex = Math.round(offsetX / slideWidth);

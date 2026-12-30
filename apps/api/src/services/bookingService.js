@@ -126,7 +126,6 @@ export async function getOrderDetails(prisma, orderId, userId) {
     total: order.total,
     snapshot: order.snapshot,
     createdAt: order.createdAt,
-    serverTime: new Date().toISOString(),
     items: order.tickets.map((ticket) => ({
       id: ticket.id,
       seatId: ticket.seatId,

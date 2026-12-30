@@ -9,6 +9,7 @@ import { AppButton } from '../../src/components/common/AppButton';
 import { LoadingView, MessageBox } from '../../src/components/common/ScreenLayout';
 import { AdminFormScreen, adminFormStyles } from '../../src/components/admin/AdminFormScreen';
 
+// Màn hình liệt kê toàn bộ chi nhánh rạp và số phòng chiếu
 export default function AdminCinemasScreen() {
   const router = useRouter();
   const cinemasQuery = useFetch('/admin/cinemas', []);

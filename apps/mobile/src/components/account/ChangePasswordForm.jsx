@@ -17,6 +17,7 @@ export function ChangePasswordForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // Kiểm tra mật khẩu mới và gửi yêu cầu đổi mật khẩu lên server
   async function handleChangePassword() {
     if (newPassword.length < 6) {
       setError('Mật khẩu mới cần ít nhất 6 ký tự.');

@@ -17,6 +17,7 @@ import {
   useFormSubmit,
 } from '../../src/components/admin/AdminFormScreen';
 
+// Biểu mẫu tải ảnh, lưu hoặc xóa một banner sự kiện
 function EventEditor({ eventItem, onSaved, onDeleted }) {
   const { api } = useAuth();
   const formSubmit = useFormSubmit();
@@ -26,6 +27,7 @@ function EventEditor({ eventItem, onSaved, onDeleted }) {
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // Mở thư viện ảnh trên máy và tải ảnh banner lên server/Cloudinary
   async function handlePickImage() {
     if (uploading) return;
     setUploading(true);
@@ -50,6 +52,7 @@ function EventEditor({ eventItem, onSaved, onDeleted }) {
     }
   }
 
+  // Lưu thông tin tạo mới hoặc cập nhật banner sự kiện
   function handleSave() {
     formSubmit.submit({
       path: eventItem.id ? '/admin/events/' + eventItem.id : '/admin/events',
@@ -63,6 +66,7 @@ function EventEditor({ eventItem, onSaved, onDeleted }) {
     });
   }
 
+  // Xóa banner sự kiện hiện tại khỏi hệ thống
   async function handleDelete() {
     if (!eventItem.id || deleting) return;
     setDeleting(true);
@@ -127,6 +131,7 @@ function EventEditor({ eventItem, onSaved, onDeleted }) {
   );
 }
 
+// Màn hình quản lý danh sách banner sự kiện & ưu đãi 16:9
 export default function AdminEventsScreen() {
   const eventsQuery = useFetch('/admin/events', []);
   const [editingEvent, setEditingEvent] = useState(null);

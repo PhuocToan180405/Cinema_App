@@ -160,6 +160,7 @@ export function createAdminRevenueRoutes(prisma, { notifySeatsChanged }) {
       addToBreakdownGroup(cinemaMap, cinemaId, cinemaLabel, amount, ticketCount);
     }
 
+    // Tính thêm phần trăm tỷ trọng doanh thu cho từng dòng thống kê
     function attachSharePercent(rows) {
       return rows.map((row) => ({
         ...row,
@@ -190,7 +191,6 @@ export function createAdminRevenueRoutes(prisma, { notifySeatsChanged }) {
 
     res.json({
       data: {
-        orders: confirmedOrders.length,
         confirmed: confirmedOrders.length,
         totalTickets,
         received,

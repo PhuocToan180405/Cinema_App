@@ -16,6 +16,7 @@ import { MovieCard } from '../../src/components/movie/MovieCard';
 import { CinemaPickerModal } from '../../src/components/movie/CinemaPickerModal';
 import { TrailerModal } from '../../src/components/movie/TrailerModal';
 
+// Màn hình Trang chủ hiển thị phim nổi bật, banner ưu đãi, phim đang chiếu và sắp chiếu
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
@@ -39,6 +40,7 @@ export default function HomeScreen() {
   const allCityNames = cinemas.map((cinema) => cinema.city).filter(Boolean);
   const cityListText = Array.from(new Set(allCityNames)).join(', ');
 
+  // Tải lại danh sách phim và banner sự kiện khi kéo làm mới
   function handleRefreshAll() {
     moviesQuery.reload();
     eventsQuery.reload();

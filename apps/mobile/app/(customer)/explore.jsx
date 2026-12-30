@@ -29,6 +29,7 @@ const GENRE_OPTIONS = [
   'Bí ẩn',
 ];
 
+// Màn hình Khám phá giúp tìm kiếm và lọc phim theo thể loại
 export default function ExploreScreen() {
   const { width } = useWindowDimensions();
   const [searchText, setSearchText] = useState('');

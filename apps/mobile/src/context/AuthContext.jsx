@@ -14,6 +14,7 @@ async function getSavedToken() {
   return SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
 }
 
+// Lưu access token vào bộ nhớ cục bộ (localStorage trên web, SecureStore trên điện thoại)
 async function saveToken(token) {
   if (Platform.OS === 'web') {
     if (typeof localStorage !== 'undefined') {
@@ -24,6 +25,7 @@ async function saveToken(token) {
   await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token);
 }
 
+// Xóa access token khỏi bộ nhớ cục bộ khi đăng xuất hoặc hết phiên
 async function removeSavedToken() {
   if (Platform.OS === 'web') {
     if (typeof localStorage !== 'undefined') {
@@ -34,6 +36,7 @@ async function removeSavedToken() {
   await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
 }
 
+// Provider quản lý trạng thái đăng nhập, token và các hàm xác thực toàn ứng dụng
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
@@ -42,6 +45,7 @@ export function AuthProvider({ children }) {
 
   // Khi mở app, đọc token đã lưu và gọi /me để khôi phục phiên đăng nhập
   useEffect(() => {
+    // Khôi phục phiên đăng nhập từ token đã lưu khi mở ứng dụng
     async function loadStoredSession() {
       try {
         const storedToken = await getSavedToken();
@@ -151,6 +155,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// Hook lấy thông tin người dùng và hàm xác thực từ AuthContext
 export function useAuth() {
   return useContext(AuthContext);
 }

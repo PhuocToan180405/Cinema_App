@@ -8,6 +8,7 @@ import { AppIcon } from '../src/components/common/AppIcon';
 import { AppButton } from '../src/components/common/AppButton';
 import { Content, Header, MessageBox, Screen } from '../src/components/common/ScreenLayout';
 
+// Màn hình yêu cầu nhập mã OTP 6 chữ số để xác minh email sau khi đăng ký
 export default function VerifyEmailScreen() {
   const router = useRouter();
   const { user, api, verifyEmail, signOut } = useAuth();
@@ -21,6 +22,7 @@ export default function VerifyEmailScreen() {
     return null;
   }
 
+  // Kiểm tra mã OTP và hoàn tất xác minh email cho tài khoản
   async function handleVerify() {
     setBusy(true);
     setError('');
@@ -36,6 +38,7 @@ export default function VerifyEmailScreen() {
     }
   }
 
+  // Yêu cầu server gửi lại mã OTP xác minh mới về email
   async function handleResendOtp() {
     setBusy(true);
     setError('');
@@ -50,6 +53,7 @@ export default function VerifyEmailScreen() {
     }
   }
 
+  // Đăng xuất tài khoản chưa xác minh và quay lại trang đăng nhập
   async function handleLogout() {
     await signOut();
     router.replace('/login');
@@ -80,7 +84,7 @@ export default function VerifyEmailScreen() {
             </AppText>
             <AppText style={{ color: colors.amber, textAlign: 'center' }}>{user.email}</AppText>
             <AppText style={[commonStyles.mutedText, { textAlign: 'center', lineHeight: 22 }]}>
-              Nhập mã OTP 6 chữ số đã gửi về email của bạn (hoặc xem trên console server khi demo).
+              Nhập mã OTP 6 chữ số đã gửi về email của bạn.
             </AppText>
           </View>
 

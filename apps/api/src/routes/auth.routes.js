@@ -12,6 +12,7 @@ import { formatPublicUser, getPublicUser } from '../database.js';
 import { hashToken, requireAuth } from '../middleware/auth.js';
 import { ApiError, validate } from '../middleware/errorHandler.js';
 
+// Mã hóa mật khẩu người dùng bằng thuật toán Argon2
 export async function hashPassword(plainPassword) {
   return argon2.hash(plainPassword);
 }
@@ -36,6 +37,7 @@ async function createLoginSession(prisma, userId) {
   };
 }
 
+// Tạo các route xác thực tài khoản: đăng ký, đăng nhập, OTP và đổi mật khẩu
 export function createAuthRoutes(prisma, emailService) {
   const router = Router();
   const requireLoggedIn = requireAuth(prisma, { allowUnverified: true });
@@ -59,7 +61,7 @@ export function createAuthRoutes(prisma, emailService) {
       },
     });
 
-    // Gửi mã OTP 6 số (nếu chưa cấu hình SMTP sẽ in ra console server để test)
+    // Gửi mã OTP 6 số xác minh qua email
     await emailService.createAndSendOtp(prisma, createdUser, 'VERIFY_EMAIL');
 
     const sessionData = await createLoginSession(prisma, createdUser.id);
@@ -122,11 +124,7 @@ export function createAuthRoutes(prisma, emailService) {
     }
 
     await emailService.createAndSendOtp(prisma, req.auth.user, 'VERIFY_EMAIL');
-    const note = emailService.isConfigured
-      ? 'Mã OTP 6 số đã được gửi tới email của bạn.'
-      : 'Mã OTP 6 số đã được tạo (xem tại console backend vì chưa bật SMTP).';
-
-    res.json({ data: { message: note } });
+    res.json({ data: { message: 'Mã OTP 6 số đã được gửi tới email của bạn.' } });
   });
 
   // Nhập mã OTP xác minh email
@@ -166,11 +164,9 @@ export function createAuthRoutes(prisma, emailService) {
       await emailService.createAndSendOtp(prisma, user, 'RESET_PASSWORD');
     }
 
-    const note = emailService.isConfigured
-      ? 'Nếu email tồn tại, mã OTP 6 số đã được gửi tới hộp thư của bạn.'
-      : 'Mã OTP 6 số đã được tạo (xem tại console backend vì chưa bật SMTP).';
-
-    res.json({ data: { message: note } });
+    res.json({
+      data: { message: 'Nếu email tồn tại, mã OTP 6 số đã được gửi tới hộp thư của bạn.' },
+    });
   });
 
   // Đặt lại mật khẩu bằng mã OTP

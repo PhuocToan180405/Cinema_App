@@ -12,6 +12,7 @@ import { createCustomerRoutes } from './routes/customer/index.js';
 import { createCheckinRoutes } from './routes/staff/checkin.routes.js';
 import { createAdminRoutes } from './routes/admin/index.js';
 
+// Khởi tạo ứng dụng Express, Socket.IO và gắn toàn bộ route API
 export function createApplication({ prisma, config }) {
   const app = express();
   const httpServer = createServer(app);
@@ -34,18 +35,9 @@ export function createApplication({ prisma, config }) {
   // Phục vụ ảnh upload cục bộ (dự phòng khi chưa cấu hình Cloudinary)
   app.use('/media', express.static(uploadDir));
 
-  // Kiểm tra trạng thái server & database
-  app.get('/health/live', (_req, res) => {
+  // Kiểm tra nhanh server đang chạy
+  app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
-  });
-
-  app.get('/health/ready', async (_req, res) => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      res.json({ status: 'ok', database: 'mysql' });
-    } catch {
-      res.status(503).json({ status: 'unavailable' });
-    }
   });
 
   // Gắn toàn bộ các nhóm route API dưới tiền tố /api/v1 (chia rõ: dùng chung, khách hàng, nhân viên, admin)

@@ -9,10 +9,12 @@ import { AppButton } from '../../../src/components/common/AppButton';
 import { Content, Header, Screen } from '../../../src/components/common/ScreenLayout';
 import { MenuItem } from '../../../src/components/common/MenuItem';
 
+// Tab menu mở rộng của khu quản trị (rạp, tài khoản, banner, đăng xuất)
 export default function AdminMoreScreen() {
   const router = useRouter();
   const { user, signOut } = useAuth();
 
+  // Đăng xuất tài khoản quản trị và quay về màn hình chính
   async function handleLogout() {
     await signOut();
     router.replace('/');
@@ -44,7 +46,6 @@ export default function AdminMoreScreen() {
             title="Tài khoản & phân quyền"
             onPress={() => router.push('/(admin)/users')}
           />
-          <MenuItem icon="qr" title="Kiểm vé QR" onPress={() => router.push('/(staff)/check-in')} />
           <MenuItem
             icon="film"
             title="Quản lý phim"

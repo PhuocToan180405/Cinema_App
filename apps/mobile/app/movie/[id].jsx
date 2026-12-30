@@ -14,6 +14,7 @@ import { MoviePoster } from '../../src/components/movie/MoviePoster';
 import { MovieShowtimePicker } from '../../src/components/movie/MovieShowtimePicker';
 import { TrailerModal } from '../../src/components/movie/TrailerModal';
 
+// Màn hình Chi tiết phim hiển thị thông tin, trailer và chọn suất chiếu theo rạp/ngày
 export default function MovieDetailScreen() {
   const { id, showtimeId, date: initialDate } = useLocalSearchParams();
   const router = useRouter();
@@ -84,6 +85,7 @@ export default function MovieDetailScreen() {
   const filteredCinemaIds = filteredShowtimes.map((item) => item.cinemaId);
   const cinemaIdsForDay = Array.from(new Set(filteredCinemaIds));
 
+  // Chuyển sang màn hình chọn ghế cho suất chiếu đã chọn (yêu cầu đăng nhập nếu chưa)
   function handleContinueToSeats() {
     if (!selectedShowtime) return;
     const seatPath = '/seats/' + selectedShowtime.id;

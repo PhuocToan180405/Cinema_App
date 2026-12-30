@@ -35,6 +35,7 @@ const MOVIE_GENRES = [
   'Tài liệu',
 ];
 
+// Biểu mẫu nhập thông tin phim, tải poster và lưu lên hệ thống
 function MovieEditor({ existingMovie }) {
   const { api } = useAuth();
   const router = useRouter();
@@ -61,6 +62,7 @@ function MovieEditor({ existingMovie }) {
   const [displayOrder, setDisplayOrder] = useState(String(existingMovie?.displayOrder ?? 100));
   const [uploading, setUploading] = useState(false);
 
+  // Chọn ảnh poster từ thư viện máy và tải lên server/Cloudinary
   async function handlePickPoster() {
     if (uploading) return;
     setUploading(true);
@@ -85,6 +87,7 @@ function MovieEditor({ existingMovie }) {
     }
   }
 
+  // Kiểm tra dữ liệu và gửi yêu cầu thêm mới hoặc cập nhật phim
   function handleSave() {
     formSubmit.submit({
       path: existingMovie ? '/admin/movies/' + existingMovie.id : '/admin/movies',
@@ -225,6 +228,7 @@ function MovieEditor({ existingMovie }) {
   );
 }
 
+// Màn hình tải dữ liệu phim (nếu sửa) và hiển thị biểu mẫu quản lý phim
 export default function MovieFormScreen() {
   const { id } = useLocalSearchParams();
   const movieQuery = useFetch(id ? '/admin/movies/' + id : null);

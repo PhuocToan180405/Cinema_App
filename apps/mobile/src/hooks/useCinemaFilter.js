@@ -118,21 +118,25 @@ export function useCinemaFilter(
     return options;
   }, [filteredCinemas, allowAll, includeAddressInSubtitle]);
 
+  // Đổi tỉnh/thành và đặt lại phường, chi nhánh về mặc định
   function handleCityChange(nextCity) {
     setSelectedCity(nextCity);
     setSelectedWard('ALL');
     setSelectedCinemaId(allowAll ? 'ALL' : '');
   }
 
+  // Đổi phường/xã và đặt lại chi nhánh đang chọn
   function handleWardChange(nextWard) {
     setSelectedWard(nextWard);
     setSelectedCinemaId(allowAll ? 'ALL' : '');
   }
 
+  // Cập nhật chi nhánh rạp đang chọn
   function handleCinemaChange(nextCinemaId) {
     setSelectedCinemaId(nextCinemaId);
   }
 
+  // Đặt lại toàn bộ bộ lọc khu vực và chi nhánh về ban đầu
   function resetLocation() {
     setSelectedCity(allowAll ? 'ALL' : null);
     setSelectedWard('ALL');

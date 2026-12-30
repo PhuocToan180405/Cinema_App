@@ -15,6 +15,7 @@ import {
 import { Chip } from '../../src/components/common/Chip';
 import { OrderCard } from '../../src/components/booking/BookingComponents';
 
+// Màn hình Vé của tôi phân tách vé sắp chiếu và lịch sử vé đã xem
 export default function TicketsScreen() {
   const router = useRouter();
   const { user } = useAuth();

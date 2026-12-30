@@ -34,11 +34,13 @@ export function FeaturedMovieSlider({ movies = [], onOpenTrailer }) {
     return null;
   }
 
+  // Cuộn slider phim nổi bật đến vị trí chấm tròn được bấm
   function handleSelectDot(index) {
     setActiveIndex(index);
     scrollViewRef.current?.scrollTo({ x: index * slideWidth, animated: true });
   }
 
+  // Cập nhật chỉ số phim nổi bật hiện tại khi người dùng vuốt ngang
   function handleScroll(event) {
     const offsetX = event.nativeEvent.contentOffset.x;
     const calculatedIndex = Math.round(offsetX / slideWidth);

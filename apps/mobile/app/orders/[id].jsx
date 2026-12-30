@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, View } from 'react-native';
+import { AppState, Platform, Pressable, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as ExpoLinking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '../../src/context/AuthContext';
 import { useFetch } from '../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../src/theme/colors';
@@ -23,13 +25,13 @@ import {
   SummaryRow,
 } from '../../src/components/booking/BookingComponents';
 
+// Màn hình Xác nhận đơn giữ ghế, thanh toán VNPAY Sandbox và kết quả đặt vé
 export default function CheckoutScreen() {
   const { id: orderId } = useLocalSearchParams();
   const router = useRouter();
   const { user, api } = useAuth();
 
   const orderQuery = useFetch(user ? '/orders/' + orderId : null);
-  const paymentInfoQuery = useFetch(user ? '/payments/availability' : null);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +59,6 @@ export default function CheckoutScreen() {
   }
 
   const order = orderQuery.data;
-  const vnpayConfigured = Boolean(paymentInfoQuery.data?.vnpayConfigured);
 
   const remainingSeconds = order
     ? Math.max(0, Math.ceil((Date.parse(order.expiresAt) - nowMs) / 1000))
@@ -69,15 +70,28 @@ export default function CheckoutScreen() {
   const minutesText = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
   const secondsText = String(remainingSeconds % 60).padStart(2, '0');
 
-  // Mở cổng thanh toán VNPAY Sandbox bằng trình duyệt
+  // Mở cổng thanh toán VNPAY Sandbox, thanh toán xong tự động quay thẳng về màn hình đơn hàng
   async function handleVnpayPayment() {
     setBusy(true);
     setError('');
     try {
-      const updatedOrder = await api('/orders/' + orderId + '/payment', { method: 'POST' });
+      const isWeb = Platform.OS === 'web';
+      const returnUrl = isWeb
+        ? window.location.origin + '/orders/' + orderId
+        : ExpoLinking.createURL('/orders/' + orderId);
+
+      const updatedOrder = await api('/orders/' + orderId + '/payment', {
+        method: 'POST',
+        body: { returnUrl },
+      });
       const checkoutUrl = updatedOrder.payment?.checkoutUrl;
-      if (checkoutUrl) {
-        await Linking.openURL(checkoutUrl);
+      if (!checkoutUrl) return;
+
+      if (isWeb) {
+        window.location.href = checkoutUrl;
+      } else {
+        await WebBrowser.openAuthSessionAsync(checkoutUrl, returnUrl);
+        await orderQuery.reload();
       }
     } catch (err) {
       setError(err.message);
@@ -191,18 +205,11 @@ export default function CheckoutScreen() {
                 <OrderSummary order={order} />
 
                 {isPending && !isExpired && (
-                  <>
-                    {!paymentInfoQuery.loading && !vnpayConfigured && (
-                      <MessageBox error>
-                        Cổng thanh toán VNPAY chưa được cấu hình. Vui lòng kiểm tra lại máy chủ.
-                      </MessageBox>
-                    )}
-                    <AppButton
-                      secondary
-                      title="Hủy đơn giữ ghế"
-                      onPress={() => setShowCancelModal(true)}
-                    />
-                  </>
+                  <AppButton
+                    secondary
+                    title="Hủy đơn giữ ghế"
+                    onPress={() => setShowCancelModal(true)}
+                  />
                 )}
               </>
             )}
@@ -219,7 +226,6 @@ export default function CheckoutScreen() {
               <AppButton
                 title={`Thanh toán · ${formatMoney(order.total)}`}
                 loading={busy}
-                disabled={!vnpayConfigured}
                 onPress={handleVnpayPayment}
               />
             ) : (

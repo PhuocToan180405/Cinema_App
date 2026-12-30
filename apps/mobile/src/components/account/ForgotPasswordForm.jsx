@@ -17,6 +17,7 @@ export function ForgotPasswordForm({ initialEmail = '', onDone }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  // Gửi yêu cầu nhận mã OTP đặt lại mật khẩu qua email
   async function handleRequestOtp() {
     setBusy(true);
     setError('');
@@ -35,6 +36,7 @@ export function ForgotPasswordForm({ initialEmail = '', onDone }) {
     }
   }
 
+  // Xác thực mã OTP và lưu mật khẩu mới
   async function handleResetPassword() {
     if (otpCode.length !== 6) {
       setError('Mã OTP gồm 6 chữ số.');

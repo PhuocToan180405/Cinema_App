@@ -5,6 +5,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { BottomTabs } from '../../src/components/common/BottomTabs';
 import { colors } from '../../src/theme/colors';
 
+// Bố cục 4 tab chính cho khách hàng và tự điều hướng Admin/Staff sang khu riêng
 export default function CustomerTabsLayout() {
   const { user } = useAuth();
 

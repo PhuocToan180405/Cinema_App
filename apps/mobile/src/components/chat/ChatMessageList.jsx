@@ -8,6 +8,7 @@ import { AppIcon } from '../common/AppIcon';
 import { AppButton } from '../common/AppButton';
 import { MoviePoster } from '../movie/MoviePoster';
 
+// Hiển thị danh sách tin nhắn hội thoại và các thẻ phim AI gợi ý
 export function ChatMessageList({ messages = [] }) {
   const router = useRouter();
 

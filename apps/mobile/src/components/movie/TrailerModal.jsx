@@ -27,6 +27,7 @@ function extractYouTubeId(url) {
   return match ? match[1] : null;
 }
 
+// Cửa sổ phát trailer YouTube của phim ngay trong ứng dụng
 export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -42,6 +43,7 @@ export function TrailerModal({ movie, visible, onClose, fromHome = false }) {
     ? `https://www.youtube-nocookie.com/embed/${videoId}?playsinline=1&controls=1&rel=0&modestbranding=1&origin=${encodeURIComponent(appOrigin)}`
     : null;
 
+  // Mở trực tiếp link trailer trên ứng dụng hoặc trang YouTube
   function handleOpenYoutube() {
     if (youtubeWatchUrl) {
       Linking.openURL(youtubeWatchUrl);

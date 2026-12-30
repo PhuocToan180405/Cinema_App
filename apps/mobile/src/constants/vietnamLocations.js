@@ -425,6 +425,7 @@ export const VIETNAM_LOCATIONS = [
 
 export const ALL_VIETNAM_CITIES = VIETNAM_LOCATIONS.map((item) => item.city);
 
+// Lấy danh sách phường/xã tương ứng với tỉnh/thành đã chọn
 export function getWardsByCity(city) {
   const found = VIETNAM_LOCATIONS.find((item) => item.city === city);
   return found ? found.wards : [];

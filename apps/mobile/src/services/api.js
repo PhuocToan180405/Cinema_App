@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+// Xác định địa chỉ backend API phù hợp cho web localhost hoặc điện thoại LAN
 function resolveApiUrl() {
   // Khi xem nhanh trên trình duyệt máy tính (localhost:8081), gọi thẳng localhost:3000
   if (

@@ -25,6 +25,7 @@ const MOVIE_STATUS_LABELS = {
   HIDDEN: 'Đang ẩn',
 };
 
+// Biểu mẫu tạo hoặc chỉnh sửa suất chiếu (rạp, phòng, phim, giờ, giá vé)
 function ScheduleEditor({ existingShowtime, params }) {
   const router = useRouter();
   const formSubmit = useFormSubmit();
@@ -64,25 +65,30 @@ function ScheduleEditor({ existingShowtime, params }) {
   const rooms = roomsQuery.data || [];
   const selectedRoom = rooms.find((room) => room.id === roomId) || null;
 
+  // Quay về trang danh sách lịch chiếu sau khi lưu
   function goBackToSchedule() {
     router.replace('/(admin)/(tabs)/dashboard');
   }
 
+  // Đổi tỉnh/thành và xóa phòng chiếu đang chọn
   function handleCityChange(nextCity) {
     locationFilter.handleCityChange(nextCity);
     setRoomId('');
   }
 
+  // Đổi phường/xã và xóa phòng chiếu đang chọn
   function handleWardChange(nextWard) {
     locationFilter.handleWardChange(nextWard);
     setRoomId('');
   }
 
+  // Đổi chi nhánh rạp và xóa phòng chiếu đang chọn
   function handleCinemaChange(nextCinemaId) {
     locationFilter.handleCinemaChange(nextCinemaId);
     setRoomId('');
   }
 
+  // Kiểm tra dữ liệu và lưu suất chiếu mới hoặc cập nhật suất chiếu
   function handleSave() {
     formSubmit.submit({
       path: existingShowtime ? '/admin/showtimes/' + existingShowtime.id : '/admin/showtimes',
@@ -101,6 +107,7 @@ function ScheduleEditor({ existingShowtime, params }) {
     });
   }
 
+  // Cập nhật trạng thái suất chiếu (tạm dừng, mở bán lại hoặc hủy suất)
   function handleStatusChange() {
     if (!existingShowtime || !pendingStatusAction) return;
     formSubmit.submit({
@@ -268,6 +275,7 @@ function ScheduleEditor({ existingShowtime, params }) {
   );
 }
 
+// Màn hình tải thông tin suất chiếu (nếu sửa) và mở biểu mẫu lịch chiếu
 export default function ScheduleFormScreen() {
   const params = useLocalSearchParams();
   const showtimeQuery = useFetch(params.id ? '/admin/showtimes/' + params.id : null);

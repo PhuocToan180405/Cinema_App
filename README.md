@@ -9,7 +9,7 @@
 - Xem **Phim nổi bật**, **Banner sự kiện & ưu đãi** (ảnh thiết kế sẵn 16:9), danh sách phim đang chiếu kèm thông tin **đạo diễn, diễn viên**, xem **Trailer YouTube ngay trong ứng dụng** và tìm kiếm/lọc phim theo tên, thể loại.
 - Lọc và chọn chi nhánh theo **Tỉnh / Thành phố & Phường / Xã**, chỉ hiển thị ngày có suất chiếu, chọn ghế trực quan (gồm **ghế thường** và **ghế đôi hàng cuối**), đồng bộ trạng thái ghế real-time qua **Socket.IO**.
 - Giữ ghế trong **7 phút**, thanh toán **VNPAY Sandbox** và nhận **vé điện tử kèm mã QR** (`VE-...`), quản lý tab **Sắp tới** & **Lịch sử** (chỉ lưu vé đã thanh toán).
-- **Trợ lý AI** (Groq/OpenAI) tư vấn chọn phim và suất chiếu từ dữ liệu thật trong cơ sở dữ liệu.
+- **Trợ lý AI** (Groq) tư vấn chọn phim và suất chiếu theo khu vực từ dữ liệu thật trong cơ sở dữ liệu.
 - Đăng ký, đăng nhập, xác minh email bằng **OTP 6 chữ số** (hiệu lực 15 phút), cập nhật thông tin cá nhân, đổi/quên mật khẩu bằng OTP.
 
 ### 2. Nhân viên kiểm vé (`STAFF` — Staff Check-in Panel)
@@ -48,7 +48,7 @@
 - Argon2 (`argon2`)
 - Zod (`@cinema/contracts`)
 - Nodemailer (`nodemailer`)
-- OpenAI SDK (`openai` — tương thích Groq và OpenAI)
+- OpenAI SDK (`openai` — dùng để gọi API Groq tương thích chuẩn OpenAI)
 - QRCode (`qrcode`) & Sharp (`sharp`)
 - Cloudinary (lưu ảnh poster/banner, dự phòng lưu cục bộ tại `.runtime/uploads`)
 - CORS & Dotenv
@@ -94,8 +94,6 @@ Sao chép file `.env.example` thành `.env` tại thư mục gốc dự án và 
 - `AI_PROVIDER`
 - `GROQ_API_KEY`
 - `GROQ_MODEL`
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL`
 - `EMAIL_PROVIDER`
 - `SMTP_HOST`
 - `SMTP_PORT`
@@ -137,11 +135,11 @@ Thiết lập biến môi trường Postman `network` thành `http://localhost:3
 
 | Nhóm                 | Endpoint chính                                                                                                                                                                   |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health               | `GET /health/live`, `GET /health/ready`                                                                                                                                          |
+| Health               | `GET /health`                                                                                                                                                                    |
 | Xác thực & Tài khoản | `POST /api/v1/auth/register`, `login`, `logout`, `GET/PATCH /api/v1/me`, `POST /api/v1/auth/email/request`, `verify`, `POST /api/v1/auth/password/forgot`, `reset`, `change`     |
 | Phim, Rạp & Sự kiện  | `GET /api/v1/movies`, `/movies/:id`, `/cinemas`, `/showtimes`, `/showtimes/:id/seats`, `/events`                                                                                 |
 | Đơn vé & Thanh toán  | `POST /api/v1/orders/holds`, `GET /api/v1/orders`, `/orders/:id`, `POST /orders/:id/cancel`, `GET /orders/:id/tickets`, `POST /orders/:id/payment`, `GET /payments/vnpay/return` |
-| Trợ lý AI            | `GET /api/v1/ai/status`, `POST /api/v1/ai/chat`                                                                                                                                  |
+| Trợ lý AI            | `POST /api/v1/ai/chat`                                                                                                                                                           |
 | Nhân viên kiểm vé    | `POST /api/v1/staff/tickets/inspect`, `POST /api/v1/staff/tickets/check-in`                                                                                                      |
 | Quản trị (`ADMIN`)   | `/api/v1/admin/movies`, `/posters`, `/cinemas`, `/auditoriums/:id`, `/showtimes`, `/events`, `/orders`, `/order-stats`, `/users`                                                 |
 
@@ -184,7 +182,7 @@ Mật khẩu mặc định là `123456` (có thể đổi bằng biến `SEED_PA
 
 #### Khách hàng (`CUSTOMER`)
 
-1. Đăng nhập bằng `customer@cinema.test` / `123456` hoặc đăng ký mới (nếu chưa cấu hình SMTP, mã OTP 6 chữ số sẽ in trực tiếp trên console backend).
+1. Đăng nhập bằng `customer@cinema.test` / `123456` hoặc đăng ký mới và xác minh bằng mã OTP 6 chữ số gửi qua email.
 2. Xem **Trang chủ** / **Khám phá** để chọn phim, xem thông tin đạo diễn/diễn viên, phát trailer YouTube ngay trong ứng dụng, lọc phim theo thể loại.
 3. Lọc chi nhánh theo **Tỉnh / Thành phố & Phường / Xã**, chọn ngày có suất và suất chiếu → chọn ghế trống (ghế thường hoặc ghế đôi hàng cuối, đồng bộ real-time) → giữ ghế 7 phút.
 4. Nhấn **Thanh toán** để mở cổng VNPAY Sandbox ngay trong app và thanh toán bằng thẻ test NCB → xem vé điện tử kèm **mã QR** tại tab **Vé của tôi** (_Sắp tới_ & _Lịch sử_).

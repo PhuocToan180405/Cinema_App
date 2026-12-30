@@ -44,6 +44,7 @@ export function DateTimeField({ mode, label, value, onChange, style }) {
             if (event.type === 'dismissed' || !pickedDate) {
               return;
             }
+            // Thêm số 0 phía trước nếu số có 1 chữ số (VD: 5 -> 05)
             function padTwoDigits(number) {
               return String(number).padStart(2, '0');
             }

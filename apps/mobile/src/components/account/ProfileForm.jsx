@@ -16,6 +16,7 @@ export function ProfileForm() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  // Cập nhật tên hiển thị của người dùng
   async function handleSaveName() {
     if (name.trim().length < 2) {
       setError('Tên cần ít nhất 2 ký tự.');
@@ -34,6 +35,7 @@ export function ProfileForm() {
     }
   }
 
+  // Gửi lại mã OTP xác minh đến email tài khoản
   async function handleSendOtp() {
     setBusy(true);
     setError('');
@@ -49,6 +51,7 @@ export function ProfileForm() {
     }
   }
 
+  // Xác minh email bằng mã OTP người dùng đã nhập
   async function handleVerifyOtp() {
     setBusy(true);
     setError('');

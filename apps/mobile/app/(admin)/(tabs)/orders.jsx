@@ -24,6 +24,7 @@ const PERIOD_OPTIONS = [
   { value: 'last_month', label: 'Tháng trước' },
 ];
 
+// Màn hình tra cứu danh sách đơn vé đã thanh toán kèm bộ lọc
 export default function AdminOrdersScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
@@ -82,6 +83,7 @@ export default function AdminOrdersScreen() {
   const ordersQuery = useFetch(ordersPath, []);
   const orders = ordersQuery.data || [];
 
+  // Đặt lại toàn bộ bộ lọc tìm kiếm đơn vé
   function handleResetFilters() {
     setSearchText('');
     locationFilter.resetLocation();

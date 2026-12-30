@@ -4,6 +4,7 @@ import { colors } from '../../theme/colors';
 import { AppText } from './AppText';
 import { AppIcon } from './AppIcon';
 
+// Nút bấm chuẩn toàn ứng dụng, hỗ trợ trạng thái tải và kiểu phụ
 export function AppButton({
   title,
   onPress,

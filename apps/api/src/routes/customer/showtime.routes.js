@@ -100,7 +100,6 @@ export function createShowtimeRoutes(prisma, notifySeatsChanged) {
 
     res.json({
       data: {
-        showtimeId: showtime.id,
         showtime: {
           id: showtime.id,
           movieId: showtime.movie.id,

@@ -14,6 +14,7 @@ import { DockBar } from '../../src/components/common/DockBar';
 import { MoviePoster } from '../../src/components/movie/MoviePoster';
 import { SeatGrid } from '../../src/components/booking/SeatGrid';
 
+// Màn hình Chọn ghế theo thời gian thực (Socket.IO) và tạo đơn giữ ghế 7 phút
 export default function SeatSelectionScreen() {
   const { id: showtimeId } = useLocalSearchParams();
   const router = useRouter();
@@ -54,6 +55,7 @@ export default function SeatSelectionScreen() {
   const totalPrice = selectedSeats.reduce((sum, seat) => sum + seat.price, 0);
   const myHeldOrderId = seats.find((seat) => seat.status === 'HELD' && seat.myOrderId)?.myOrderId;
 
+  // Chọn hoặc bỏ chọn một ghế trên sơ đồ (tối đa 6 ghế mỗi đơn)
   function toggleSeat(seat) {
     const isSelected = selectedSeats.some((item) => item.id === seat.id);
     if (isSelected) {

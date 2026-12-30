@@ -5,6 +5,7 @@ import { colors } from '../../../src/theme/colors';
 
 export const unstable_settings = { anchor: 'dashboard' };
 
+// Bố cục thanh tab đáy gồm 5 mục quản trị chính
 export default function AdminTabsLayout() {
   return (
     <Tabs

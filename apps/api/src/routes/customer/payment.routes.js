@@ -16,17 +16,7 @@ function generatePaymentOrderCode() {
 export function createPaymentRoutes(prisma, { vnpayService, emailService, notifySeatsChanged }) {
   const router = Router();
   const requireCustomer = [requireAuth(prisma), requireRoles('CUSTOMER')];
-
-  // Kiểm tra trạng thái cổng thanh toán
-  router.get('/payments/availability', requireAuth(prisma), (_req, res) => {
-    res.json({
-      data: {
-        available: vnpayService.isVnpayReady,
-        vnpayConfigured: vnpayService.isVnpayReady,
-        provider: vnpayService.isVnpayReady ? 'vnpay' : null,
-      },
-    });
-  });
+  const returnUrls = new Map();
 
   // Tạo link chuyển hướng sang cổng thanh toán VNPAY Sandbox
   router.post('/orders/:id/payment', ...requireCustomer, async (req, res) => {
@@ -53,22 +43,22 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
       throw new ApiError(409, 'HOLD_EXPIRED', 'Đơn giữ ghế đã hết hạn.');
     }
 
-    const requestHost = req.get('host');
-    const requestProto = req.get('x-forwarded-proto') || req.protocol || 'http';
-    const isLocalPublicUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
-      vnpayService.publicApiUrl || '',
-    );
-    const returnBaseUrl =
-      isLocalPublicUrl && requestHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestHost)
-        ? `${requestProto}://${requestHost}`
-        : undefined;
+    // Lưu lại địa chỉ màn hình đơn hàng của app/web để thanh toán xong chuyển thẳng về đó
+    if (typeof req.body?.returnUrl === 'string' && req.body.returnUrl.trim()) {
+      returnUrls.set(order.id, req.body.returnUrl.trim());
+    }
+
+    // Nếu điện thoại đang gọi qua địa chỉ IP mạng LAN (không phải localhost) thì dùng IP đó làm link trả về
+    const requestHost = req.get('host') || '';
+    const isPhoneLanCall =
+      requestHost && !requestHost.startsWith('localhost') && !requestHost.startsWith('127.0.0.1');
+    const returnBaseUrl = isPhoneLanCall ? `${req.protocol}://${requestHost}` : undefined;
 
     const paymentCode = order.paymentCode || generatePaymentOrderCode();
     const checkoutUrl = vnpayService.createPaymentUrl({
       orderCode: Number(paymentCode),
       amount: order.total,
       orderInfo: `Thanh toan ve Cinema ${order.code}`,
-      ipAddress: req.ip || '127.0.0.1',
       createdAt: order.createdAt,
       expiresAt: order.expiresAt,
       returnBaseUrl,
@@ -89,14 +79,11 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
     res.json({ data: updatedOrder });
   });
 
-  // Trang trả về sau khi thanh toán xong trên VNPAY Sandbox
+  // Nhận kết quả từ VNPAY Sandbox, cập nhật đơn rồi chuyển thẳng về lại ứng dụng
   router.get('/payments/vnpay/return', async (req, res) => {
     const result = vnpayService.verifyCallback(req.query);
     if (!result.valid) {
-      return res
-        .status(400)
-        .type('html')
-        .send('<h1>Chữ ký VNPAY không hợp lệ</h1><p>Vui lòng quay lại ứng dụng Cinema.</p>');
+      return res.status(400).send('Chữ ký VNPAY không hợp lệ.');
     }
 
     const order = await prisma.order.findUnique({
@@ -104,7 +91,7 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
     });
 
     if (!order) {
-      return res.status(404).type('html').send('<h1>Không tìm thấy đơn thanh toán</h1>');
+      return res.status(404).send('Không tìm thấy đơn thanh toán.');
     }
 
     if (result.isSuccess) {
@@ -116,41 +103,9 @@ export function createPaymentRoutes(prisma, { vnpayService, emailService, notify
       });
     }
 
-    const statusTitle = result.isSuccess
-      ? 'Thanh toán VNPAY Sandbox thành công!'
-      : 'Thanh toán chưa hoàn tất hoặc đã bị hủy';
-    const statusDesc = result.isSuccess
-      ? 'Đơn hàng đã được xác nhận và vé QR của bạn đã sẵn sàng.'
-      : 'Đơn chưa được trừ tiền. Bạn có thể quay lại ứng dụng để thử lại hoặc hủy giữ ghế.';
-    const webAppUrl = result.isSuccess
-      ? `http://localhost:8081/ticket/${order.id}`
-      : `http://localhost:8081/orders/${order.id}`;
-
-    res.type('html').send(`<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cinema · Kết quả thanh toán VNPAY</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #0B0D12; color: #F4F1EA; margin: 0; padding: 32px 20px; display: flex; justify-content: center; }
-    .card { max-width: 440px; width: 100%; background: #151922; border: 1px solid #282E39; border-radius: 16px; padding: 24px; text-align: center; }
-    h2 { color: ${result.isSuccess ? '#4FD1A5' : '#FF7188'}; margin-top: 0; }
-    p { color: #A7AFBF; line-height: 1.6; }
-    .btn { display: block; margin-top: 14px; padding: 13px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
-    .primary { background: #F4B860; color: #1c1710; }
-    .secondary { background: #202633; color: #F4F1EA; border: 1px solid #282E39; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h2>${statusTitle}</h2>
-    <p>${statusDesc}</p>
-    <a class="btn primary" href="${webAppUrl}">${result.isSuccess ? 'Xem vé QR ngay (Web)' : 'Quay lại đơn hàng (Web)'}</a>
-    <a class="btn secondary" href="cinema://orders/${order.id}">Mở trong ứng dụng Cinema (Điện thoại)</a>
-  </div>
-</body>
-</html>`);
+    const redirectUrl = returnUrls.get(order.id) || `http://localhost:8081/orders/${order.id}`;
+    returnUrls.delete(order.id);
+    return res.redirect(redirectUrl);
   });
 
   return router;

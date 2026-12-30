@@ -18,6 +18,7 @@ import { IconButton } from '../../../src/components/common/IconButton';
 import { SelectField } from '../../../src/components/admin/SelectField';
 import { ScheduleGroupList } from '../../../src/components/admin/ScheduleGroupList';
 
+// Định dạng tiêu đề ngày (VD: Hôm nay · Thứ 4, 30/12) cho nhóm lịch chiếu
 function formatDateHeading(dateKey, todayKey) {
   const dateObject = new Date(dateKey + 'T12:00:00+07:00');
   const weekday = dateObject.getUTCDay();
@@ -35,6 +36,7 @@ function formatDateHeading(dateKey, todayKey) {
   return `${dayLabel} · ${day}/${month}/${year}`;
 }
 
+// Màn hình quản lý lịch chiếu toàn hệ thống kèm bộ lọc 6 chiều
 export default function AdminScheduleScreen() {
   const router = useRouter();
   const cinemasQuery = useFetch('/admin/cinemas', []);
@@ -187,24 +189,28 @@ export default function AdminScheduleScreen() {
     0,
   );
 
+  // Đổi tỉnh/thành lọc và đặt lại phòng chiếu, ngày chiếu
   function handleCityChange(nextCity) {
     locationFilter.handleCityChange(nextCity);
     setSelectedRoom('ALL');
     setSelectedDate('ALL');
   }
 
+  // Đổi phường/xã lọc và đặt lại phòng chiếu, ngày chiếu
   function handleWardChange(nextWard) {
     locationFilter.handleWardChange(nextWard);
     setSelectedRoom('ALL');
     setSelectedDate('ALL');
   }
 
+  // Đổi chi nhánh rạp lọc và đặt lại phòng chiếu, ngày chiếu
   function handleCinemaChange(nextCinemaId) {
     locationFilter.handleCinemaChange(nextCinemaId);
     setSelectedRoom('ALL');
     setSelectedDate('ALL');
   }
 
+  // Xóa toàn bộ bộ lọc lịch chiếu về mặc định
   function handleResetFilters() {
     locationFilter.resetLocation();
     setSelectedMovieId('ALL');
@@ -212,6 +218,7 @@ export default function AdminScheduleScreen() {
     setSelectedDate('ALL');
   }
 
+  // Mở form tạo suất chiếu mới và truyền sẵn bộ lọc hiện tại
   function handleOpenCreate() {
     router.push({
       pathname: '/(admin)/schedule-form',
@@ -225,6 +232,7 @@ export default function AdminScheduleScreen() {
     });
   }
 
+  // Mở form chỉnh sửa suất chiếu theo ID
   function handleEditShowtime(showtimeId) {
     router.push({ pathname: '/(admin)/schedule-form', params: { id: showtimeId } });
   }

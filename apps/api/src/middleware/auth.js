@@ -3,6 +3,7 @@ import { hasRole } from '@cinema/contracts';
 import { formatPublicUser } from '../database.js';
 import { ApiError } from './errorHandler.js';
 
+// Băm access token bằng SHA-256 trước khi lưu hoặc đối chiếu trong database
 export function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }

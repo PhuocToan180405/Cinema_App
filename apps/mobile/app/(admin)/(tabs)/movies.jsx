@@ -23,6 +23,7 @@ const STATUS_LABELS = {
   HIDDEN: 'Đang ẩn',
 };
 
+// Màn hình quản lý danh sách phim (tìm kiếm, thêm, sửa, ẩn/hiện)
 export default function AdminMoviesScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
@@ -33,6 +34,7 @@ export default function AdminMoviesScreen() {
   const movies = moviesQuery.data || [];
   const formSubmit = useFormSubmit();
 
+  // Chuyển đổi trạng thái ẩn hoặc đang chiếu cho phim đang chọn
   function handleToggleVisibility() {
     if (!targetMovie) return;
     const nextStatus = targetMovie.status === 'HIDDEN' ? 'SHOWING' : 'HIDDEN';

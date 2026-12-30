@@ -17,6 +17,7 @@ import {
 } from '../../src/components/admin/AdminFormScreen';
 import { SelectField } from '../../src/components/admin/SelectField';
 
+// Biểu mẫu nhập và lưu thông tin chi nhánh rạp chiếu
 function CinemaEditor({ existingCinema }) {
   const router = useRouter();
   const formSubmit = useFormSubmit();
@@ -41,12 +42,14 @@ function CinemaEditor({ existingCinema }) {
     return list.map((item) => ({ value: item, label: item }));
   }, [city, ward]);
 
+  // Đổi tỉnh/thành và tự chọn phường/xã đầu tiên tương ứng
   function handleCityChange(nextCity) {
     setCity(nextCity);
     const nextWards = getWardsByCity(nextCity);
     setWard(nextWards[0] || '');
   }
 
+  // Gửi dữ liệu tạo mới hoặc cập nhật chi nhánh rạp lên server
   function handleSave() {
     formSubmit.submit({
       path: existingCinema ? '/admin/cinemas/' + existingCinema.id : '/admin/cinemas',
@@ -107,6 +110,7 @@ function CinemaEditor({ existingCinema }) {
   );
 }
 
+// Màn hình thêm hoặc chỉnh sửa rạp và xem danh sách phòng chiếu trực thuộc
 export default function CinemaFormScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();

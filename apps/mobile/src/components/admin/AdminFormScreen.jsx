@@ -25,6 +25,7 @@ export function AdminFormScreen({ title, subtitle, backHref, children }) {
   );
 }
 
+// Ô nhập liệu có nhãn dùng chung cho các form quản trị
 export function FormInput({ label, hint, style, ...props }) {
   return (
     <View style={[{ marginBottom: 15, flexShrink: 1 }, style]}>
@@ -44,10 +45,12 @@ export function FormInput({ label, hint, style, ...props }) {
   );
 }
 
+// Sắp xếp nhiều ô nhập liệu nằm ngang trên cùng một hàng
 export function FormRow({ children }) {
   return <View style={{ flexDirection: 'row', gap: 12 }}>{children}</View>;
 }
 
+// Nút gạt bật/tắt kèm nhãn mô tả trong form quản trị
 export function SwitchField({ label, value, onChange, disabled = false }) {
   return (
     <View style={[commonStyles.row, { justifyContent: 'space-between', marginBottom: 15 }]}>
@@ -69,6 +72,7 @@ export function useFormSubmit() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Kiểm tra dữ liệu theo schema Zod và gửi yêu cầu lưu lên API
   async function submit({ path, method = 'POST', body, schema, onSuccess }) {
     setError('');
 

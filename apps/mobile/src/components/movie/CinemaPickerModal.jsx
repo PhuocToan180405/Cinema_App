@@ -50,6 +50,7 @@ export function CinemaPickerModal({
     });
   }, [cinemas, selectedCity, selectedWard, searchText]);
 
+  // Chọn tỉnh/thành mới và đặt lại bộ lọc phường về Tất cả
   function handleSelectCity(city) {
     setSelectedCity(city);
     setSelectedWard('Tất cả');

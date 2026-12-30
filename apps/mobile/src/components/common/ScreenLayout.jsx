@@ -6,6 +6,7 @@ import { AppText } from './AppText';
 import { AppIcon } from './AppIcon';
 import { AppButton } from './AppButton';
 
+// Khung màn hình gốc đảm bảo vùng hiển thị an toàn (SafeArea)
 export function Screen({ children, style }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[commonStyles.screen, style]}>
@@ -14,6 +15,7 @@ export function Screen({ children, style }) {
   );
 }
 
+// Thanh tiêu đề trên cùng có nút quay lại và khu vực hành động bên phải
 export function Header({ title, subtitle, onBack, right }) {
   return (
     <View style={commonStyles.header}>
@@ -33,6 +35,7 @@ export function Header({ title, subtitle, onBack, right }) {
   );
 }
 
+// Khung nội dung có thể cuộn dọc của màn hình
 export function Content({ children, ...props }) {
   return (
     <ScrollView
@@ -45,6 +48,7 @@ export function Content({ children, ...props }) {
   );
 }
 
+// Hộp hiển thị thông báo hoặc cảnh báo lỗi
 export function MessageBox({ children, error = false }) {
   return (
     <View style={[commonStyles.messageBox, error && { borderColor: colors.error }]}>
@@ -55,6 +59,7 @@ export function MessageBox({ children, error = false }) {
   );
 }
 
+// Màn hình chờ hiển thị vòng xoay khi đang tải dữ liệu
 export function LoadingView() {
   return (
     <View style={commonStyles.centerBox}>
@@ -64,6 +69,7 @@ export function LoadingView() {
   );
 }
 
+// Khối thông báo khi danh sách trống kèm nút thao tác tùy chọn
 export function EmptyState({ title, description, actionTitle, onAction }) {
   return (
     <View style={commonStyles.centerBox}>

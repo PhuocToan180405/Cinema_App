@@ -4,6 +4,7 @@ import { colors } from '../../theme/colors';
 import { getDayKey, getUpcomingDates } from '../../utils/format';
 import { AppText } from '../common/AppText';
 
+// Thanh cuộn ngang cho phép khách chọn ngày xem phim
 export function DateStrip({ dates = getUpcomingDates(), selectedDate, onSelectDate }) {
   const todayKey = getDayKey(new Date());
 

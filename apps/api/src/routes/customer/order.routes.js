@@ -224,12 +224,7 @@ export function createOrderRoutes(prisma, { notifySeatsChanged }) {
       throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn đặt vé.');
     }
 
-    const issuedTickets =
-      order.status === 'CONFIRMED'
-        ? order.tickets
-        : order.tickets.filter(
-            (ticket) => ticket.status === 'VALID' || ticket.status === 'CHECKED_IN',
-          );
+    const issuedTickets = order.status === 'CONFIRMED' ? order.tickets : [];
 
     const ticketsWithQr = [];
     for (const ticket of issuedTickets) {

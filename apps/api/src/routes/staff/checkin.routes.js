@@ -5,6 +5,7 @@ import { ApiError, validate } from '../../middleware/errorHandler.js';
 
 const CHECKIN_OPEN_BEFORE_MINUTES = 30;
 
+// Định dạng giờ chiếu theo múi giờ Việt Nam (HH:mm)
 function formatVnTime(dateValue) {
   return new Date(dateValue).toLocaleTimeString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -13,6 +14,7 @@ function formatVnTime(dateValue) {
   });
 }
 
+// Định dạng ngày chiếu theo múi giờ Việt Nam (dd/MM)
 function formatVnDate(dateValue) {
   return new Date(dateValue).toLocaleDateString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -21,10 +23,10 @@ function formatVnDate(dateValue) {
   });
 }
 
-// Chức năng nhân viên kiểm vé QR (STAFF và ADMIN đều dùng được)
+// Chức năng nhân viên kiểm vé QR (chỉ dành cho STAFF)
 export function createCheckinRoutes(prisma) {
   const router = Router();
-  router.use('/staff', requireAuth(prisma), requireRoles('STAFF', 'ADMIN'));
+  router.use('/staff', requireAuth(prisma), requireRoles('STAFF'));
 
   // Hàm tìm vé theo mã QR / mã vé và kiểm tra trạng thái + khung giờ mở cửa soát vé
   async function findValidTicket(rawCode) {

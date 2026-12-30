@@ -14,6 +14,7 @@ export const ORDER_STATUS_LABELS = {
   CANCELLED: 'Đã hủy',
 };
 
+// Hiển thị thẻ tóm tắt phim, rạp và giờ chiếu trong đơn đặt vé
 export function MovieSummaryCard({ snapshot }) {
   if (!snapshot) return null;
 
@@ -48,6 +49,7 @@ export function MovieSummaryCard({ snapshot }) {
   );
 }
 
+// Hiển thị một dòng thông tin (nhãn bên trái, giá trị bên phải)
 export function SummaryRow({ label, value, highlight = false }) {
   const rowStyle = {
     flexDirection: 'row',
@@ -81,6 +83,7 @@ export function SummaryRow({ label, value, highlight = false }) {
   );
 }
 
+// Hiển thị chi tiết danh sách ghế và tổng tiền của đơn hàng
 export function OrderSummary({ order }) {
   const seatLabels = (order.items || []).map((item) => item.label).join(', ');
 
@@ -92,12 +95,12 @@ export function OrderSummary({ order }) {
       />
       <SummaryRow label="Ghế đã chọn" value={seatLabels} />
       <SummaryRow label={`${order.items.length} vé xem phim`} value={formatMoney(order.total)} />
-      <SummaryRow label="Phí dịch vụ" value="0đ" />
       <SummaryRow label="Tổng thanh toán" value={formatMoney(order.total)} highlight />
     </View>
   );
 }
 
+// Thanh chân trang cố định phía dưới màn hình đặt vé
 export function BookingFooter({ children }) {
   const insets = useSafeAreaInsets();
 
@@ -118,6 +121,7 @@ export function BookingFooter({ children }) {
   );
 }
 
+// Thẻ hiển thị một đơn vé trong danh sách vé của khách hàng
 export function OrderCard({ order, onPress }) {
   return (
     <Pressable

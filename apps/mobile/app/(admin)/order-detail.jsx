@@ -15,6 +15,7 @@ import {
   SummaryRow,
 } from '../../src/components/booking/BookingComponents';
 
+// Màn hình xem chi tiết một đơn vé và trạng thái soát vé của từng ghế
 export default function AdminOrderDetailScreen() {
   const { id: orderId } = useLocalSearchParams();
   const orderQuery = useFetch('/admin/orders/' + orderId);

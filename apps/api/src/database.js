@@ -31,6 +31,7 @@ export function formatPublicUser(user) {
   };
 }
 
+// Tìm người dùng theo ID và trả về thông tin công khai (đã ẩn mật khẩu/token)
 export async function getPublicUser(prisma, userId) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   return formatPublicUser(user);

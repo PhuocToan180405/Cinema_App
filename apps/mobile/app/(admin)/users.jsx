@@ -30,6 +30,7 @@ const ROLE_BADGE_COLORS = {
   ADMIN: { color: colors.amber, bg: '#342716' },
 };
 
+// Màn hình quản lý danh sách tài khoản, lọc trạng thái và phân quyền
 export default function AdminUsersScreen() {
   const router = useRouter();
   const { api, user: currentUser } = useAuth();
@@ -63,6 +64,7 @@ export default function AdminUsersScreen() {
     });
   }, [otherUsers, roleFilter, statusFilter, searchText]);
 
+  // Gửi yêu cầu khóa/mở khóa hoặc đổi vai trò của tài khoản lên server
   async function saveUserChanges(targetUser, isActive, roles) {
     setSavingUserId(targetUser.id);
     setError('');
@@ -80,6 +82,7 @@ export default function AdminUsersScreen() {
     }
   }
 
+  // Bật hoặc tắt một vai trò trong danh sách vai trò đang chỉnh sửa
   function toggleRole(roleCode) {
     if (selectedRoles.includes(roleCode)) {
       setSelectedRoles(selectedRoles.filter((item) => item !== roleCode));

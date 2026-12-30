@@ -5,6 +5,7 @@ import { colors } from '../../theme/colors';
 import { AppText } from '../common/AppText';
 import { MoviePoster } from './MoviePoster';
 
+// Thẻ phim hiển thị poster, độ tuổi, tên phim và mở chi tiết khi bấm
 export function MovieCard({ movie, width = 135, grid = false }) {
   const router = useRouter();
 

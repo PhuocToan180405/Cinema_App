@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { hasRole } from '@cinema/contracts';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, commonStyles } from '../../src/theme/colors';
 import { AppText } from '../../src/components/common/AppText';
@@ -12,11 +11,11 @@ import { Content, Header, MessageBox, Screen } from '../../src/components/common
 import { BottomSheet } from '../../src/components/common/BottomSheet';
 import { MovieSummaryCard, SummaryRow } from '../../src/components/booking/BookingComponents';
 
+// Màn hình soát vé QR dành riêng cho nhân viên (quét camera hoặc nhập tay mã vé)
 export default function StaffCheckInScreen() {
   const router = useRouter();
   const { user, api, signOut } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
-  const isAdmin = hasRole(user, 'ADMIN');
 
   const [ticketCode, setTicketCode] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -25,6 +24,7 @@ export default function StaffCheckInScreen() {
   const [notice, setNotice] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
 
+  // Xin quyền camera và bật khung quét mã QR vé
   async function handleStartCamera() {
     setNotice('');
     try {
@@ -89,6 +89,7 @@ export default function StaffCheckInScreen() {
     }
   }
 
+  // Đăng xuất tài khoản nhân viên và quay về màn hình chính
   async function handleLogout() {
     await signOut();
     router.replace('/');
@@ -99,7 +100,6 @@ export default function StaffCheckInScreen() {
       <Header
         title="Kiểm vé QR"
         subtitle={user ? `${user.name} · Nhân viên soát vé` : 'Khu vực nhân viên soát vé'}
-        onBack={isAdmin ? () => router.replace('/(admin)/(tabs)/more') : undefined}
         right={
           <AppText
             style={{
@@ -111,7 +111,7 @@ export default function StaffCheckInScreen() {
               borderRadius: 5,
             }}
           >
-            {isAdmin ? 'QUẢN TRỊ' : 'NHÂN VIÊN'}
+            NHÂN VIÊN
           </AppText>
         }
       />
@@ -187,15 +187,13 @@ export default function StaffCheckInScreen() {
 
         {Boolean(notice) && <MessageBox error={!isSuccess}>{notice}</MessageBox>}
 
-        {!isAdmin && (
-          <AppButton
-            secondary
-            icon="logout"
-            title="Đăng xuất"
-            onPress={handleLogout}
-            style={{ marginTop: 18 }}
-          />
-        )}
+        <AppButton
+          secondary
+          icon="logout"
+          title="Đăng xuất"
+          onPress={handleLogout}
+          style={{ marginTop: 18 }}
+        />
       </Content>
 
       <BottomSheet

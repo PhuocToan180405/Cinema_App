@@ -25,22 +25,14 @@ function signHmacSha512(secretKey, dataText) {
   return createHmac('sha512', secretKey).update(dataText, 'utf8').digest('hex');
 }
 
+// Khởi tạo dịch vụ tạo link thanh toán và xác thực chữ ký VNPAY Sandbox
 export function createVnpayService(config) {
   const isVnpayReady =
     config.PAYMENT_PROVIDER === 'vnpay' &&
     Boolean(config.VNPAY_TMN_CODE && config.VNPAY_HASH_SECRET);
 
   // Tạo link chuyển hướng sang cổng thanh toán VNPAY Sandbox
-  function createPaymentUrl({
-    orderCode,
-    amount,
-    orderInfo,
-    ipAddress,
-    createdAt,
-    expiresAt,
-    returnBaseUrl,
-  }) {
-    const cleanIp = (ipAddress || '127.0.0.1').replace(/^::ffff:/, '');
+  function createPaymentUrl({ orderCode, amount, orderInfo, createdAt, expiresAt, returnBaseUrl }) {
     const apiBaseUrl = (returnBaseUrl || config.PUBLIC_API_URL).replace(/\/$/, '');
     const params = {
       vnp_Version: '2.1.0',
@@ -52,7 +44,7 @@ export function createVnpayService(config) {
       vnp_OrderInfo: orderInfo,
       vnp_OrderType: 'other',
       vnp_Locale: 'vn',
-      vnp_IpAddr: cleanIp === '::1' ? '127.0.0.1' : cleanIp,
+      vnp_IpAddr: '127.0.0.1',
       vnp_ReturnUrl: `${apiBaseUrl}/api/v1/payments/vnpay/return`,
       vnp_CreateDate: formatVnpayDate(createdAt),
       vnp_ExpireDate: formatVnpayDate(expiresAt),
@@ -88,17 +80,11 @@ export function createVnpayService(config) {
       return { valid: false };
     }
 
-    const isSuccess =
-      queryParams.vnp_ResponseCode === '00' &&
-      (!queryParams.vnp_TransactionStatus || queryParams.vnp_TransactionStatus === '00');
-
     return {
       valid: true,
-      isSuccess,
+      isSuccess: queryParams.vnp_ResponseCode === '00',
       orderCode: Number(queryParams.vnp_TxnRef),
       amount: Number(queryParams.vnp_Amount) / 100,
-      transactionNo: String(queryParams.vnp_TransactionNo || ''),
-      responseCode: String(queryParams.vnp_ResponseCode || ''),
     };
   }
 

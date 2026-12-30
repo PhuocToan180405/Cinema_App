@@ -15,6 +15,7 @@ import { BookingFooter } from '../../src/components/booking/BookingComponents';
 const labelStyle = { fontSize: 9, color: '#687383', letterSpacing: 1, marginBottom: 5 };
 const valueStyle = { fontSize: 14, color: '#202630', fontFamily: 'BeVietnamSemi' };
 
+// Màn hình hiển thị chi tiết vé điện tử kèm mã QR cho từng ghế đã thanh toán
 export default function TicketDetailScreen() {
   const { id: orderId } = useLocalSearchParams();
   const router = useRouter();

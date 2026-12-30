@@ -23,6 +23,7 @@ const PERIOD_OPTIONS = [
   { value: 'last_month', label: 'Tháng trước' },
 ];
 
+// Màn hình thống kê doanh thu, KPI và biểu đồ tỷ trọng bán vé
 export default function AdminRevenueScreen() {
   const [selectedMovieId, setSelectedMovieId] = useState('ALL');
   const [selectedPeriod, setSelectedPeriod] = useState('all');
@@ -102,6 +103,7 @@ export default function AdminRevenueScreen() {
   }
   const maxRevenue = Math.max(1, ...breakdownRows.map((item) => item.revenue || 0));
 
+  // Đặt lại toàn bộ bộ lọc thống kê doanh thu
   function handleResetFilters() {
     locationFilter.resetLocation();
     setSelectedMovieId('ALL');

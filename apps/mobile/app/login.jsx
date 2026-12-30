@@ -10,6 +10,7 @@ import { Content, Header, MessageBox, Screen } from '../src/components/common/Sc
 import { BottomSheet } from '../src/components/common/BottomSheet';
 import { ForgotPasswordForm } from '../src/components/account/ForgotPasswordForm';
 
+// Màn hình Đăng nhập, Đăng ký tài khoản mới và Quên mật khẩu
 export default function LoginScreen() {
   const router = useRouter();
   const { returnTo } = useLocalSearchParams();
@@ -23,6 +24,7 @@ export default function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
 
+  // Gửi thông tin đăng nhập hoặc đăng ký và điều hướng theo vai trò tài khoản
   async function handleSubmit() {
     setSubmitting(true);
     setError('');

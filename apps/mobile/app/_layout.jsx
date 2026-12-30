@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { LoadingView, Screen } from '../src/components/common/ScreenLayout';
 
+// Khai báo toàn bộ cây điều hướng màn hình và chặn vào app khi chưa xác minh email
 function AppRoutes() {
   const { isReady, user } = useAuth();
   const needsEmailVerification = Boolean(user?.requiresEmailVerification);
@@ -40,6 +41,7 @@ function AppRoutes() {
   );
 }
 
+// Component gốc của ứng dụng: nạp bộ font chữ và bọc AuthProvider
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     BeVietnam: require('../assets/fonts/font-1.ttf'),

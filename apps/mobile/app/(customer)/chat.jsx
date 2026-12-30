@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,28 +10,43 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
+import { useFetch } from '../../src/hooks/useFetch';
 import { colors, commonStyles } from '../../src/theme/colors';
 import { AppText } from '../../src/components/common/AppText';
 import { AppIcon } from '../../src/components/common/AppIcon';
 import { AppButton } from '../../src/components/common/AppButton';
+import { Chip } from '../../src/components/common/Chip';
 import { Header, MessageBox, Screen } from '../../src/components/common/ScreenLayout';
 import { BottomSheet } from '../../src/components/common/BottomSheet';
 import { IconButton } from '../../src/components/common/IconButton';
 import { ChatMessageList } from '../../src/components/chat/ChatMessageList';
 import { ChatWelcome } from '../../src/components/chat/ChatWelcome';
 
+// Màn hình Trợ lý AI tư vấn phim và suất chiếu theo khu vực khách chọn
 export default function ChatScreen() {
   const router = useRouter();
   const { user, api } = useAuth();
   const scrollViewRef = useRef(null);
+  const cinemasQuery = useFetch('/cinemas', []);
 
+  const [selectedCity, setSelectedCity] = useState('');
   const [draftMessage, setDraftMessage] = useState('');
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [showLoginSheet, setShowLoginSheet] = useState(false);
 
-  // Gửi câu hỏi lên API AI (kèm vài tin nhắn gần nhất trong phiên hiện tại)
+  const availableCities = useMemo(() => {
+    const cinemas = cinemasQuery.data || [];
+    const cityNames = cinemas.map((cinema) => cinema.city).filter(Boolean);
+    const uniqueCities = Array.from(new Set(cityNames));
+    uniqueCities.sort((first, second) => first.localeCompare(second, 'vi'));
+    return uniqueCities;
+  }, [cinemasQuery.data]);
+
+  const activeCity = selectedCity || availableCities[0] || '';
+
+  // Gửi câu hỏi lên API AI kèm khu vực đang chọn để lọc đúng suất chiếu gần khách
   async function handleSend(customText) {
     const questionText = (typeof customText === 'string' ? customText : draftMessage).trim();
     if (!questionText || sending) return;
@@ -60,7 +75,11 @@ export default function ChatScreen() {
     try {
       const reply = await api('/ai/chat', {
         method: 'POST',
-        body: { text: questionText, history: recentHistory },
+        body: {
+          text: questionText,
+          city: activeCity,
+          history: recentHistory,
+        },
       });
 
       const assistantMessage = {
@@ -82,7 +101,11 @@ export default function ChatScreen() {
     <Screen>
       <Header
         title="Trợ lý điện ảnh"
-        subtitle="Gợi ý phim & suất chiếu bằng AI"
+        subtitle={
+          activeCity
+            ? `Gợi ý phim & suất chiếu tại ${activeCity}`
+            : 'Gợi ý phim & suất chiếu bằng AI'
+        }
         right={
           <IconButton
             name="refresh"
@@ -94,6 +117,33 @@ export default function ChatScreen() {
           />
         }
       />
+
+      {availableCities.length > 0 && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 20,
+            paddingBottom: 10,
+            borderBottomWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <AppIcon name="pin" size={14} color={colors.amber} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 7 }}
+          >
+            {availableCities.map((city) => (
+              <Chip key={city} active={activeCity === city} onPress={() => setSelectedCity(city)}>
+                {city}
+              </Chip>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}

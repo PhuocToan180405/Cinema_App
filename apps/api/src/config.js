@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 // Đọc file .env ở thư mục gốc của dự án
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
+// Đọc và chuẩn hóa các biến cấu hình hệ thống từ file .env
 export function readConfig(env = process.env) {
   if (!env.DATABASE_URL) {
     throw new Error('Thiếu biến DATABASE_URL trong file .env.');
@@ -31,15 +32,13 @@ export function readConfig(env = process.env) {
     VNPAY_TMN_CODE: (env.VNPAY_TMN_CODE || '').trim(),
     VNPAY_HASH_SECRET: (env.VNPAY_HASH_SECRET || '').trim(),
 
-    // Trợ lý AI (Groq hoặc OpenAI)
+    // Trợ lý AI dùng Groq
     AI_PROVIDER: env.AI_PROVIDER || 'disabled',
     GROQ_API_KEY: (env.GROQ_API_KEY || '').trim(),
     GROQ_MODEL: (env.GROQ_MODEL || 'openai/gpt-oss-20b').trim(),
-    OPENAI_API_KEY: (env.OPENAI_API_KEY || '').trim(),
-    OPENAI_MODEL: (env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
     AI_TIMEOUT_MS: Number(env.AI_TIMEOUT_MS || 45000),
 
-    // Gửi email OTP qua SMTP (nếu chưa cấu hình sẽ in mã OTP ra console để tiện demo)
+    // Gửi email OTP và xác nhận vé qua SMTP
     EMAIL_PROVIDER: env.EMAIL_PROVIDER || 'disabled',
     SMTP_HOST: (env.SMTP_HOST || '').trim(),
     SMTP_PORT: Number(env.SMTP_PORT || 587),

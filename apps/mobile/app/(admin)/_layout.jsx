@@ -5,6 +5,7 @@ import { colors } from '../../src/theme/colors';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
+// Khung bảo vệ toàn bộ nhóm màn hình quản trị, chỉ cho phép vai trò ADMIN
 export default function AdminLayout() {
   return (
     <RoleGuard roles={['ADMIN']}>
